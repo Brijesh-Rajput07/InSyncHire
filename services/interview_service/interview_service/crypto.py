@@ -58,3 +58,31 @@ class RoomTokenCrypto:
             raise ValueError(
                 "Failed to decrypt room token — wrong key or corrupted value"
             ) from exc
+
+
+class GuardrailLogCrypto:
+    """Wraps a Fernet key for encrypting/decrypting `agent_guardrail_logs.raw_flagged_content`
+    (migration `0003_agent_and_process_logs`, Section 10g: 'raw_flagged_content encrypted
+    at the repository layer')."""
+
+    def __init__(self, key: str | None = None):
+        key = key or os.getenv("GUARDRAIL_LOG_ENCRYPTION_KEY")
+        if not key:
+            # Fallback for local development / testing if not set in environment
+            _fallback = os.getenv("ROOM_TOKEN_ENCRYPTION_KEY") or os.getenv("TOKEN_PAYLOAD_ENCRYPTION_KEY")
+            if _fallback:
+                key = _fallback
+            else:
+                key = Fernet.generate_key().decode()
+        self._fernet = Fernet(key.encode() if isinstance(key, str) else key)
+
+    def encrypt(self, plaintext: str) -> str:
+        return self._fernet.encrypt(plaintext.encode("utf-8")).decode("utf-8")
+
+    def decrypt(self, ciphertext: str) -> str:
+        try:
+            return self._fernet.decrypt(ciphertext.encode("utf-8")).decode("utf-8")
+        except InvalidToken as exc:
+            raise ValueError(
+                "Failed to decrypt flagged content — wrong key or corrupted value"
+            ) from exc

@@ -484,10 +484,8 @@ def build_interview_graph(
         tenant_id = uuid.UUID(state["tenant_id"]) if state["tenant_id"] else None
         session_id = uuid.UUID(state["session_id"])
 
-        transcript = fetch_session_transcript(session_id=session_id)
-        # See fetch_session_transcript_tool.py -- always unavailable
-        # until FIX-M9 adds chat persistence. report_synthesis proceeds
-        # on code history + integrity signals + question history alone.
+        chat_messages = state.get("chat_messages")
+        transcript = fetch_session_transcript(session_id=session_id, messages=chat_messages)
 
         history_text = (
             f"Code analysis results: {state['code_analysis_results']}\n"

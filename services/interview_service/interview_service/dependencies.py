@@ -123,6 +123,10 @@ def get_scheduling_service() -> SchedulingService:
     return SchedulingService(publish=_event_producer.publish, room_token_crypto=_get_room_token_crypto())
 
 
+def get_publish():
+    return _event_producer.publish
+
+
 # --- M9: WebSocket gateway singletons -----------------------------------
 # One registry/broadcaster for the whole process (every WebSocket
 # connection shares them) -- NOT per-request, unlike the DB-session-
@@ -157,3 +161,46 @@ def get_join_service() -> JoinService:
         room_token_crypto=_get_room_token_crypto(),
         ws_token_service=_get_ws_connect_token_service(),
     )
+
+
+# --- M10 Slice 2 & Slice 3: AgentBridge process-wide singleton ----------
+# Same singleton-per-process pattern as _ws_registry/_ws_broadcaster --
+# one compiled Graph 1 shared by every concurrent interview session in
+# this process, backed by LangGraph's MemorySaver (keyed by session_id).
+# Slice 3 adds real Kafka publishing and tenant DB audit log persistence.
+import logging
+from typing import Any
+from .agent_bridge import AgentBridge
+from .crypto import GuardrailLogCrypto
+
+_logger = logging.getLogger("interview_service.dependencies")
+_agent_bridge: AgentBridge | None = None
+_fallback_guardrail_crypto: GuardrailLogCrypto | None = None
+
+
+def _get_guardrail_log_crypto() -> GuardrailLogCrypto:
+    global _fallback_guardrail_crypto
+    if _fallback_guardrail_crypto is None:
+        _fallback_guardrail_crypto = GuardrailLogCrypto(key=_config.guardrail_log_encryption_key)
+    return _fallback_guardrail_crypto
+
+
+async def _safe_agent_publish(topic: str, event: Any) -> None:
+    try:
+        if _event_producer._producer is None:
+            await _event_producer.start()
+        await _event_producer.publish(topic, event)
+    except Exception as exc:
+        _logger.warning("Failed to publish guardrail event to %s: %s", topic, exc)
+
+
+def get_agent_bridge() -> AgentBridge:
+    global _agent_bridge
+    if _agent_bridge is None:
+        _agent_bridge = AgentBridge(
+            publish=_safe_agent_publish,
+            tenant_resolver=get_tenant_resolver(),
+            crypto=_get_guardrail_log_crypto(),
+            passed_sample_rate=_config.guardrail_passed_sample_rate,
+        )
+    return _agent_bridge

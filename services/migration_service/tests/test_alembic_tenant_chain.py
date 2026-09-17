@@ -26,12 +26,14 @@ def test_tenant_chain_has_single_head():
     sd = _tenant_script_dir()
     heads = sd.get_heads()
     assert len(heads) == 1, f"expected exactly one head, got {heads} -- a revision is unlinked"
-    assert heads[0] == "0006_code_snapshots"
+    assert heads[0] == "0008_scorecards"
 
 
 def test_tenant_chain_includes_all_revisions_in_order():
     sd = _tenant_script_dir()
     revisions = [rev.revision for rev in sd.walk_revisions()]
+    assert "0008_scorecards" in revisions
+    assert "0007_chat_messages" in revisions
     assert "0006_code_snapshots" in revisions
     assert "0005_interview_sessions" in revisions
     assert "0004_job_openings_and_applications" in revisions
@@ -63,3 +65,20 @@ def test_m9_revision_creates_code_snapshots_with_rls():
     assert '"code_snapshots"' in source
     assert 'tenant_isolation_policy ON "code_snapshots"' in source
     assert 'down_revision: Union[str, None] = "0005_interview_sessions"' in source
+
+
+def test_0007_chat_messages_creates_table_with_rls():
+    module_path = _SERVICE_DIR / "alembic_tenant" / "versions" / "20260801_0007_chat_messages.py"
+    source = module_path.read_text()
+    assert '"chat_messages"' in source
+    assert 'tenant_isolation_policy ON "chat_messages"' in source
+    assert 'down_revision: Union[str, None] = "0006_code_snapshots"' in source
+
+
+def test_0008_scorecards_creates_tables_with_rls():
+    module_path = _SERVICE_DIR / "alembic_tenant" / "versions" / "20260801_0008_scorecards.py"
+    source = module_path.read_text()
+    for table_name in ("scorecards", "scorecard_approvals"):
+        assert f'"{table_name}"' in source, f"{table_name} not found in 0008 migration"
+        assert f'tenant_isolation_policy ON "{table_name}"' in source, f"{table_name} missing RLS policy"
+    assert 'down_revision: Union[str, None] = "0007_chat_messages"' in source

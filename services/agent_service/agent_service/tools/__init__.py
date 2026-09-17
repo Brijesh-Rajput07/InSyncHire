@@ -18,12 +18,16 @@ from .complexity_analysis_tool import analyze_complexity
 from .difficulty_calibration_tool import calibrate_difficulty
 from .rag_question_retrieval_tool import CandidateQuestion, retrieve_candidate_questions
 from .fetch_code_snapshots_tool import CodeSnapshotRecord, build_code_history_summary
-from .fetch_session_transcript_tool import fetch_session_transcript
+from .fetch_session_transcript_tool import (
+    ChatMessageRecord,
+    fetch_session_transcript,
+    format_chat_transcript,
+)
 
 __all__ = [
     "ScoredCandidate", "score_candidate", "rank_candidates", "find_similar_past_jobs",
     "run_in_sandbox", "analyze_complexity", "calibrate_difficulty",
     "CandidateQuestion", "retrieve_candidate_questions",
     "CodeSnapshotRecord", "build_code_history_summary",
-    "fetch_session_transcript",
+    "ChatMessageRecord", "fetch_session_transcript", "format_chat_transcript",
 ]

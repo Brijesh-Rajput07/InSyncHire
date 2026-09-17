@@ -65,7 +65,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from insynchire_events import Topics
-from insynchire_events.schemas import InterviewCompletedEvent
+from insynchire_events.schemas import InterviewCompletedEvent, ScorecardGeneratedEvent
 
 from .agent_bridge import AgentBridge
 from .broadcaster import InProcessBroadcaster
@@ -78,7 +78,14 @@ from .dependencies import (
     get_ws_connect_token_service,
     get_ws_registry,
 )
-from .repositories import CodeSnapshotRepository, InterviewSessionRepository
+from .repositories import (
+    ChatMessageRepository,
+    CodeSnapshotRepository,
+    InterviewSessionRepository,
+    ScorecardApprovalRepository,
+    ScorecardRepository,
+)
+
 from .tenant_db import TenantResolver
 from .ws_tokens import WSConnectTokenService, WSTokenError
 
@@ -89,11 +96,12 @@ router = APIRouter()
 CANDIDATE_ROLE = "candidate"
 OBSERVER_ROLE = "observer"
 STAFF_ROLES = {"company_admin", "recruiter", "interviewer", "observer"}
-SESSION_END_ALLOWED_ROLES = {"company_admin", "recruiter"}
+SESSION_END_ALLOWED_ROLES = {"company_admin", "recruiter", "interviewer"}
 # M10 Slice 2: who may drive the agentic pipeline's staff-only actions.
 # Observer is deliberately excluded -- silent room access only
 # (Section: "Observer: silent room access ... Cannot inject questions").
 AGENT_CONTROL_ALLOWED_ROLES = {"company_admin", "recruiter", "interviewer"}
+
 
 WS_CLOSE_INVALID_TOKEN = 4401
 WS_CLOSE_SESSION_MISMATCH = 4403
@@ -212,8 +220,8 @@ async def _handle_message(
 
     if message_type == "chat":
         await _handle_chat(
-            message, session_id=session_id, role_in_session=role_in_session,
-            connection=connection, broadcaster=broadcaster,
+            message, session_id=session_id, tenant_id=tenant_id, role_in_session=role_in_session,
+            connection=connection, broadcaster=broadcaster, tenant_resolver=tenant_resolver,
         )
     elif message_type == "code_update":
         await _handle_code_update(
@@ -239,21 +247,24 @@ async def _handle_message(
         )
     elif message_type == "human_decision":
         await _handle_human_decision(
-            message, session_id=session_id, connection=connection, broadcaster=broadcaster, agent_bridge=agent_bridge,
+            message, session_id=session_id, connection=connection, broadcaster=broadcaster,
+            agent_bridge=agent_bridge, tenant_resolver=tenant_resolver, tenant_id=tenant_id,
+            publish=publish,
         )
     elif message_type == "end_session":
         await _handle_end_session(
             session_id=session_id, tenant_id=tenant_id, role_in_session=role_in_session,
             connection=connection, broadcaster=broadcaster, tenant_resolver=tenant_resolver,
-            publish=publish,
+            publish=publish, agent_bridge=agent_bridge,
         )
     else:
+
         await connection.websocket.send_json({"type": "error", "detail": f"Unknown message type '{message_type}'"})
 
 
 async def _handle_chat(
-    message: dict[str, Any], *, session_id: uuid.UUID, role_in_session: str,
-    connection: Connection, broadcaster: InProcessBroadcaster,
+    message: dict[str, Any], *, session_id: uuid.UUID, tenant_id: uuid.UUID, role_in_session: str,
+    connection: Connection, broadcaster: InProcessBroadcaster, tenant_resolver: TenantResolver,
 ) -> None:
     if role_in_session == OBSERVER_ROLE:
         await connection.websocket.send_json(
@@ -261,17 +272,29 @@ async def _handle_chat(
         )
         return
 
+    body = message.get("body", "")
+
+    # FIX-M9: persist every chat message to tenant DB
+    db_session, _ = await tenant_resolver.get_session_for_tenant_id(tenant_id)
+    try:
+        chat_repo = ChatMessageRepository(db_session)
+        await chat_repo.create(
+            tenant_id=tenant_id,
+            session_id=session_id,
+            from_user_id=connection.user_id,
+            from_role=role_in_session,
+            body=body,
+        )
+        await db_session.commit()
+    finally:
+        await db_session.close()
+
     await broadcaster.publish(
         session_id,
         {"type": "chat", "from_user_id": str(connection.user_id), "from_role": role_in_session,
-         "body": message.get("body", "")},
+         "body": body},
         exclude_connection=connection,
     )
-    # *** KNOWN GAP, UNCHANGED FROM M9/documented in agent_service's
-    # fetch_session_transcript_tool.py: this message is still not
-    # persisted anywhere. See that tool's module docstring for the
-    # recommended FIX-M9 (a chat_messages table) -- not applied here
-    # without explicit confirmation, per that same docstring.
 
 
 async def _handle_code_update(
@@ -315,6 +338,7 @@ async def _handle_code_update(
         session_id=session_id, tenant_id=tenant_id, candidate_user_id=candidate_user_id,
         interviewer_ids=interviewer_ids, phase=_phase_for_session(interview),
         current_code=content, current_language=language or "", current_question=current_question,
+        tenant_resolver=tenant_resolver,
     )
     if result is None:
         return  # debounced -- no analysis this round
@@ -435,6 +459,7 @@ async def _handle_integrity_event(
         event_type=message.get("event_type", "unknown"),
         confidence_score=float(message.get("confidence_score", 0.5)),
         raw_signal_data=str(message.get("raw_signal_data", "")),
+        tenant_resolver=tenant_resolver,
     )
     await _broadcast_trigger_result(result, session_id=session_id, broadcaster=broadcaster)
 
@@ -460,6 +485,7 @@ async def _handle_question_request(
         session_id=session_id, tenant_id=tenant_id, candidate_user_id=candidate_user_id,
         interviewer_ids=interviewer_ids, phase=_phase_for_session(interview),
         topic_tags=message.get("topic_tags"), current_question=message.get("current_question"),
+        tenant_resolver=tenant_resolver,
     )
     await _broadcast_trigger_result(result, session_id=session_id, broadcaster=broadcaster)
 
@@ -489,6 +515,7 @@ async def _handle_phase_transition_request(
     result = await agent_bridge.trigger_phase_transition_request(
         session_id=session_id, tenant_id=tenant_id, candidate_user_id=candidate_user_id,
         interviewer_ids=interviewer_ids, phase=_phase_for_session(interview), next_phase=next_phase,
+        tenant_resolver=tenant_resolver,
     )
     # This trigger always pauses at phase_transition_node -- emit the
     # confirmation prompt explicitly (result.human_approval_type is not
@@ -504,6 +531,8 @@ async def _handle_phase_transition_request(
 async def _handle_human_decision(
     message: dict[str, Any], *, session_id: uuid.UUID, connection: Connection,
     broadcaster: InProcessBroadcaster, agent_bridge: AgentBridge,
+    tenant_resolver: TenantResolver | None = None, tenant_id: uuid.UUID | None = None,
+    publish=None,
 ) -> None:
     if connection.role_in_session not in AGENT_CONTROL_ALLOWED_ROLES:
         await connection.websocket.send_json({"type": "error", "detail": "Only interviewer/recruiter/company_admin may resolve an approval"})
@@ -515,33 +544,103 @@ async def _handle_human_decision(
         return
 
     try:
-        result = await agent_bridge.resume_human_decision(session_id=session_id, decision=decision)
+        result = await agent_bridge.resume_human_decision(
+            session_id=session_id, decision=decision, tenant_id=tenant_id,
+            override_by=connection.user_id, tenant_resolver=tenant_resolver,
+        )
     except Exception as exc:  # noqa: BLE001 -- e.g. InterviewRunNotFoundError if nothing was ever paused
         await connection.websocket.send_json({"type": "error", "detail": str(exc)})
         return
 
+    # M11 Part 2 (Phase 16): On scorecard APPROVAL, persist the final scorecard,
+    # record approval, publish scorecard.generated Kafka event, and notify room.
+    approval_type = message.get("approval_type")
+    is_scorecard_approval = (
+        result.state.get("scorecard_approved") is True
+        or (approval_type == "SCORECARD" and decision == "APPROVED")
+    )
+    if is_scorecard_approval and result.state.get("scorecard"):
+        scorecard_dict = dict(result.state["scorecard"])
+        resolved_tenant_id = tenant_id or (
+            uuid.UUID(str(result.state["tenant_id"])) if result.state.get("tenant_id") else None
+        )
+        if resolved_tenant_id and tenant_resolver:
+            db_session, _ = await tenant_resolver.get_session_for_tenant_id(resolved_tenant_id)
+            try:
+                interview = await InterviewSessionRepository(db_session).get_by_id(session_id)
+                candidate_user_id = interview.candidate_user_id if interview else uuid.uuid4()
+
+                scorecard_repo = ScorecardRepository(db_session)
+                persisted = await scorecard_repo.create(
+                    tenant_id=resolved_tenant_id,
+                    session_id=session_id,
+                    candidate_user_id=candidate_user_id,
+                    overall_recommendation=scorecard_dict.get("overall_recommendation", "YES"),
+                    overall_summary=scorecard_dict.get("overall_summary", ""),
+                    recommendation_rationale=scorecard_dict.get("recommendation_rationale", ""),
+                    dimensions=scorecard_dict.get("dimensions", {}),
+                    integrity_summary=scorecard_dict.get("integrity_summary", {}),
+                    evidence_citations=scorecard_dict.get("evidence_citations", []),
+                    is_final=True,
+                )
+
+                approval_repo = ScorecardApprovalRepository(db_session)
+                await approval_repo.create(
+                    tenant_id=resolved_tenant_id,
+                    scorecard_id=persisted.scorecard_id,
+                    approved_by_user_id=connection.user_id,
+                    decision=decision,
+                    notes=message.get("notes"),
+                )
+                await db_session.commit()
+            finally:
+                await db_session.close()
+
+            result.state["scorecard"]["scorecard_id"] = str(persisted.scorecard_id)
+
+            if publish is not None:
+                await publish(
+                    Topics.SCORECARD_GENERATED.value,
+                    ScorecardGeneratedEvent(
+                        trace_id=str(uuid.uuid4()),
+                        tenant_id=resolved_tenant_id,
+                        scorecard_id=persisted.scorecard_id,
+                        session_id=session_id,
+                        candidate_user_id=candidate_user_id,
+                        overall_recommendation=persisted.overall_recommendation,
+                        is_final=True,
+                    ),
+                )
+
+            await broadcaster.publish(
+                session_id,
+                {
+                    "type": "agent_event",
+                    "event_type": "scorecard_approved",
+                    "payload": {
+                        "scorecard_id": str(persisted.scorecard_id),
+                        "overall_recommendation": persisted.overall_recommendation,
+                    },
+                },
+                only_roles={"interviewer"},
+            )
+
     if result.state.get("phase") is not None and message.get("_phase_transition_confirmed_broadcast", True):
-        # Phase actually changed (or didn't) -- let everyone in the
-        # room know the current phase, not just the interviewer, since
-        # phase affects what all participants see (Section: session
-        # phase state machine is room-wide, not interviewer-only).
         await broadcaster.publish(session_id, {"type": "phase_changed", "phase": result.state["phase"]})
 
     await _broadcast_trigger_result(result, session_id=session_id, broadcaster=broadcaster)
     if result.state.get("current_question"):
-        # A newly-approved question should reach EVERYONE in the room
-        # (candidate needs to see it too), unlike Co-Pilot/Integrity
-        # which stay interviewer-only.
         await broadcaster.publish(session_id, {"type": "question_injected", "question": result.state["current_question"]})
 
 
 async def _handle_end_session(
     *, session_id: uuid.UUID, tenant_id: uuid.UUID, role_in_session: str, connection: Connection,
     broadcaster: InProcessBroadcaster, tenant_resolver: TenantResolver, publish,
+    agent_bridge: AgentBridge | None = None,
 ) -> None:
     if role_in_session not in SESSION_END_ALLOWED_ROLES:
         await connection.websocket.send_json(
-            {"type": "error", "detail": "Only company_admin/recruiter may end the session"}
+            {"type": "error", "detail": "Only company_admin/recruiter/interviewer may end the session"}
         )
         return
 
@@ -572,13 +671,25 @@ async def _handle_end_session(
     )
 
     await broadcaster.publish(session_id, {"type": "session_completed"})
-    # NOTE: triggering Graph 1's SESSION_COMPLETED (report_synthesis_node)
-    # here is deliberately NOT done in this slice -- full Report
-    # Synthesis Agent wiring (scorecard approval workflow, PDF export,
-    # `scorecard.generated` publish) is explicitly Milestone M11's job
-    # (Section 4 build order). Triggering it from end_session with only
-    # a placeholder LLM (see agent_bridge.py) would produce a scorecard
-    # that looks real but isn't -- worse than not producing one yet.
+
+    # M11 Part 2 (Phase 16): Trigger Graph 1's SESSION_COMPLETED (report_synthesis_node)
+    # AFTER the session is marked COMPLETED in DB and broadcasted (order matters -- the
+    # session is complete before scorecard synthesis starts, so slow synthesis never
+    # blocks the interviewer from leaving the room).
+    if agent_bridge is not None:
+        interviewer_ids = [uuid.UUID(i) for i in (interview.interviewer_ids if interview else [])]
+        candidate_user_id = interview.candidate_user_id if interview else None
+
+        result = await agent_bridge.trigger_session_completed(
+            session_id=session_id,
+            tenant_id=tenant_id,
+            candidate_user_id=candidate_user_id,
+            interviewer_ids=interviewer_ids,
+            phase=_phase_for_session(interview),
+            tenant_resolver=tenant_resolver,
+        )
+        await _broadcast_trigger_result(result, session_id=session_id, broadcaster=broadcaster)
+
 
 
 def _as_aware_utc(dt: datetime) -> datetime:

@@ -34,6 +34,10 @@ never on a transcript that doesn't exist.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
 from ..schemas.interview_io_schemas import TranscriptFetchResult
 
 NO_CHAT_PERSISTENCE_GAP_REASON = (
@@ -43,12 +47,62 @@ NO_CHAT_PERSISTENCE_GAP_REASON = (
 )
 
 
-def fetch_session_transcript(*, session_id) -> TranscriptFetchResult:  # noqa: ANN001 - session_id typed loosely (str|UUID) by callers
-    """Always returns `available=False` until chat persistence exists
-    (see module docstring) -- never fabricates transcript content."""
+@dataclass
+class ChatMessageRecord:
+    """Mirrors the columns `interview_service.models.ChatMessage` defines (FIX-M9) --
+    the shape a caller passes in after fetching real rows via `ChatMessageRepository.list_for_session`."""
+
+    from_role: str
+    body: str
+    sent_at: datetime | str | None = None
+    from_user_id: str | None = None
+
+
+def format_chat_transcript(messages: list[ChatMessageRecord] | list[dict[str, Any]]) -> str:
+    """Formats an ordered list of real chat messages into a readable transcript string."""
+    lines: list[str] = []
+    for msg in messages:
+        if isinstance(msg, dict):
+            role = msg.get("from_role", "unknown")
+            body = msg.get("body", "")
+            sent_at = msg.get("sent_at", "")
+        else:
+            role = getattr(msg, "from_role", "unknown")
+            body = getattr(msg, "body", "")
+            sent_at = getattr(msg, "sent_at", "")
+
+        timestamp_str = f" [{sent_at}]" if sent_at else ""
+        lines.append(f"[{role.upper()}]{timestamp_str}: {body}")
+    return "\n".join(lines)
+
+
+def fetch_session_transcript(
+    *,
+    session_id,  # noqa: ANN001 - session_id typed loosely (str|UUID) by callers
+    messages: list[ChatMessageRecord] | list[dict[str, Any]] | None = None,
+) -> TranscriptFetchResult:
+    """Builds a formatted transcript from real persisted chat messages (FIX-M9).
+
+    Same thin-formatter pattern as `fetch_code_snapshots_tool`.
+    When `messages` is provided and non-empty, returns `available=True` with
+    the ordered formatted transcript text and `message_count`.
+    When `messages` is empty or None, returns `available=False`.
+    """
+    if not messages:
+        return TranscriptFetchResult(
+            available=False,
+            transcript_text="",
+            message_count=0,
+            gap_reason=(
+                "No chat messages recorded for this session."
+                if messages is not None
+                else NO_CHAT_PERSISTENCE_GAP_REASON
+            ),
+        )
+
     return TranscriptFetchResult(
-        available=False,
-        transcript_text="",
-        message_count=0,
-        gap_reason=NO_CHAT_PERSISTENCE_GAP_REASON,
+        available=True,
+        transcript_text=format_chat_transcript(messages),
+        message_count=len(messages),
+        gap_reason=None,
     )

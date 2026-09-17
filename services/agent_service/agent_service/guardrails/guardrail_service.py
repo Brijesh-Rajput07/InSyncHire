@@ -376,7 +376,16 @@ async def run_guarded_agent_node(
     retry_count = 0
     output_result: OutputGuardrailResult | None = None
     while retry_count <= guardrail_service.output_guardrail._max_retries:  # noqa: SLF001 -- internal, same module family
-        raw_output = await llm_call(prompt)
+        try:
+            raw_output = await llm_call(prompt)
+        except Exception as exc:
+            return await guardrail_service.trigger_fallback(
+                agent_name=agent_name,
+                reason=f"LLM API call failed ({type(exc).__name__}): {exc}",
+                tenant_id=tenant_id,
+                session_id=session_id,
+                trace_id=trace_id,
+            )
         output_result = await guardrail_service.validate_output(
             agent_name=agent_name, raw_output=raw_output, schema_model=schema_model, retry_count=retry_count,
             sandbox_passed_tests=sandbox_passed_tests, job_requirement_skills=job_requirement_skills,

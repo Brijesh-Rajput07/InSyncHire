@@ -64,6 +64,17 @@ class InterviewServiceConfig:
     # signed token in connection URL").
     ws_connect_token_ttl_seconds: int = int(os.getenv("WS_CONNECT_TOKEN_TTL_SECONDS", "300"))
 
+    # M10 Slice 3: encryption key for raw_flagged_content in agent_guardrail_logs (Section 10g)
+    guardrail_log_encryption_key: str | None = os.getenv("GUARDRAIL_LOG_ENCRYPTION_KEY")
+
+    # M10 Slice 3: sampling rate for routine PASSED guardrail events (1-in-N, default 10)
+    guardrail_passed_sample_rate: int = int(os.getenv("GUARDRAIL_PASSED_SAMPLE_RATE", "10"))
+
+    # Phase 15 (M11 Part 1): LLM provider configuration (Section 10i: secrets from env only)
+    gemini_api_key: str | None = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    llm_request_timeout_seconds: float = float(os.getenv("LLM_REQUEST_TIMEOUT_SECONDS", "30.0"))
+
 
 _cached: InterviewServiceConfig | None = None
 

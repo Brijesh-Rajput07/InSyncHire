@@ -4,9 +4,20 @@
 
 from .base import GlobalBase, TenantBase
 from .global_models import GlobalUser, Tenant
-from .tenant_models import CodeSnapshot, InterviewParticipant, InterviewSession
+from .tenant_models import (
+    AgentDecisionLog,
+    AgentGuardrailLog,
+    ChatMessage,
+    CodeSnapshot,
+    InterviewParticipant,
+    InterviewSession,
+    Scorecard,
+    ScorecardApproval,
+)
 
 __all__ = [
     "GlobalBase", "TenantBase", "Tenant", "GlobalUser",
     "InterviewSession", "InterviewParticipant", "CodeSnapshot",
-]
+    "AgentDecisionLog", "AgentGuardrailLog", "ChatMessage",
+    "Scorecard", "ScorecardApproval",
+]

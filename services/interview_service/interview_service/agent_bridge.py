@@ -25,30 +25,59 @@ call it), this file is where an HTTP client replaces the in-process
 `InterviewAgentService` call -- `ws_gateway.py` never needs to change,
 since it only ever talks to this module's `AgentBridge` class.
 
-*** NO REAL LLM PROVIDER IS WIRED IN -- PLACEHOLDER FUNCTIONS, FLAGGED ***
-There is no Anthropic/OpenAI/etc. client anywhere in this codebase yet
-(M6's own README says the same thing about NeMo Guardrails: "wire in
-for real once a live LLM call exists"). The three LLM-calling functions
-below (`_placeholder_code_analysis_llm_call`, `_placeholder_copilot_llm_call`,
-`_placeholder_report_synthesis_llm_call`) are clearly-labeled stand-ins
-that let Graph 1 run end-to-end (guardrails, sandbox/complexity tools,
-human-in-the-loop interrupts, code snapshot persistence trigger) without
-pretending an LLM produced the narrative content. Wiring a real
-provider is a separate, explicitly-scoped follow-up task -- swap these
-three functions' bodies for real API calls and nothing else in this
-module or `ws_gateway.py` needs to change.
+*** REAL LLM PROVIDER WIRED IN (Phase 15 / M11 Part 1) ***
+The three LLM-calling functions (`code_analysis_llm_call`, `copilot_llm_call`,
+`report_synthesis_llm_call`) are backed by Google Gemini via `llm_provider.py`.
+Keys are resolved securely from environment variables (`GEMINI_API_KEY` or
+`GOOGLE_API_KEY`, Section 10i). API failures (timeout, rate limits, malformed JSON)
+are caught and cleanly routed to Graph 1's `fallback_node` (Rule 5.1), ensuring a
+live interview session never crashes.
 """
 
 from __future__ import annotations
 
+import logging
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 from agent_service.guardrails import GuardrailService
+from agent_service.schemas.guardrail_schemas import GuardrailCheckResult
 from agent_service.services import InterviewAgentService, InterviewTriggerResult
 from agent_service.tools import CandidateQuestion
+
+from .crypto import GuardrailLogCrypto
+from .llm_provider import (
+    gemini_code_analysis_llm_call,
+    gemini_copilot_llm_call,
+    gemini_report_synthesis_llm_call,
+)
+from .models import AgentDecisionLog, AgentGuardrailLog
+from .repositories import AgentDecisionLogRepository, AgentGuardrailLogRepository, ChatMessageRepository
+from .tenant_db import TenantResolver
+
+
+logger = logging.getLogger("interview_service.agent_bridge")
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Real Gemini LLM calls (Phase 15 / M11 Part 1)
+# ─────────────────────────────────────────────────────────────────────
+
+async def code_analysis_llm_call(prompt: str) -> dict[str, Any]:
+    """Real Code Analysis LLM call backed by Google Gemini."""
+    return await gemini_code_analysis_llm_call(prompt)
+
+
+async def copilot_llm_call(prompt: str) -> str:
+    """Real Co-Pilot suggestion LLM call backed by Google Gemini."""
+    return await gemini_copilot_llm_call(prompt)
+
+
+async def report_synthesis_llm_call(prompt: str) -> dict[str, Any]:
+    """Real Report Synthesis / Scorecard LLM call backed by Google Gemini."""
+    return await gemini_report_synthesis_llm_call(prompt)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -110,77 +139,131 @@ class CodeUpdateDebouncer:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Placeholder LLM calls -- see module docstring
-# ─────────────────────────────────────────────────────────────────────
-
-async def _placeholder_code_analysis_llm_call(prompt: str) -> dict[str, Any]:
-    """PLACEHOLDER. Returns a neutral, non-extreme correctness estimate
-    (50.0) so Rule 2.2's sandbox-vs-LLM consistency check (which only
-    fires when the LLM claims >80% correctness while the sandbox saw
-    zero passing tests) doesn't spuriously trip just because this
-    placeholder has no real basis for its number. Replace with a real
-    LLM call that actually reads the <candidate_data>-wrapped code and
-    test results."""
-    return {"correctness_pct": 50.0}
-
-
-async def _placeholder_copilot_llm_call(prompt: str) -> str:
-    """PLACEHOLDER. A real Co-Pilot node would read the wrapped
-    candidate context and produce a genuine follow-up question or
-    hint. This returns a fixed, clearly-generic message so the
-    `agent_event` plumbing (M9) has something real to carry until a
-    real LLM is wired in."""
-    return "No AI suggestion available yet -- LLM provider not configured for this deployment."
-
-
-async def _placeholder_report_synthesis_llm_call(prompt: str) -> dict[str, Any]:
-    """PLACEHOLDER. Full Report Synthesis Agent wiring (the scorecard
-    approval workflow, PDF export, and `scorecard.generated` Kafka
-    publish) is explicitly Milestone M11's job (Section 4 build order:
-    "M11 | Report Synthesis Agent + scorecard approval + PDF export").
-    This placeholder exists only so Graph 1's `report_synthesis_node`
-    doesn't crash if a SESSION_COMPLETED trigger reaches it during
-    Slice 2 testing -- M11 should replace this with the real agent."""
-    return {
-        "dimensions": {},
-        "overall_summary": "Scorecard generation is not yet configured for this deployment.",
-        "overall_recommendation": "NO",
-        "recommendation_rationale": "Placeholder -- see agent_bridge.py module docstring; full wiring is M11's job.",
-    }
-
-
-# ─────────────────────────────────────────────────────────────────────
 # AgentBridge -- what ws_gateway.py actually calls
 # ─────────────────────────────────────────────────────────────────────
 
 class AgentBridge:
     """Owns one `InterviewAgentService` (and therefore one compiled
-    Graph 1) for the whole process, plus the debouncer. Constructed
-    once at startup (`dependencies.py`), injected into `ws_gateway.py`
-    the same way `SessionConnectionRegistry`/`InProcessBroadcaster` are.
+    Graph 1) for the whole process, plus the debouncer and tenant DB
+    audit logging persistence (M10 Slice 3).
     """
 
     def __init__(
         self,
         *,
         guardrail_service: GuardrailService | None = None,
+        publish: Callable[[str, Any], Awaitable[None]] | None = None,
         question_pool_provider=None,
         debouncer: CodeUpdateDebouncer | None = None,
+        tenant_resolver: TenantResolver | None = None,
+        crypto: GuardrailLogCrypto | None = None,
+        passed_sample_rate: int = 10,
+        code_analysis_llm_call: Callable[[str], Awaitable[dict[str, Any]]] | None = None,
+        copilot_llm_call: Callable[[str], Awaitable[str]] | None = None,
+        report_synthesis_llm_call: Callable[[str], Awaitable[dict[str, Any]]] | None = None,
     ):
-        self.guardrail_service = guardrail_service or GuardrailService()
+        self.guardrail_service = guardrail_service or GuardrailService(publish=publish)
         self.debouncer = debouncer or CodeUpdateDebouncer()
+        self.tenant_resolver = tenant_resolver
+        self.crypto = crypto
+        self.passed_sample_rate = passed_sample_rate
+        self._passed_sample_counter = 0
+
         self._interview_agent_service = InterviewAgentService(
             guardrail_service=self.guardrail_service,
-            code_analysis_llm_call=_placeholder_code_analysis_llm_call,
-            copilot_llm_call=_placeholder_copilot_llm_call,
-            report_synthesis_llm_call=_placeholder_report_synthesis_llm_call,
+            code_analysis_llm_call=code_analysis_llm_call or gemini_code_analysis_llm_call,
+            copilot_llm_call=copilot_llm_call or gemini_copilot_llm_call,
+            report_synthesis_llm_call=report_synthesis_llm_call or gemini_report_synthesis_llm_call,
             question_pool_provider=question_pool_provider,
         )
+
+    def _should_persist_guardrail_event(self, event: GuardrailCheckResult) -> bool:
+        # BLOCKED, SANITIZED, and FLAGGED are ALWAYS persisted (100% security audit trail)
+        if event.action_taken != "PASSED":
+            return True
+
+        # PASSED events are sampled 1-in-N
+        if self.passed_sample_rate <= 1:
+            return True
+
+        self._passed_sample_counter += 1
+        return (self._passed_sample_counter % self.passed_sample_rate) == 0
+
+    async def _persist_logs(
+        self,
+        *,
+        session_id: uuid.UUID,
+        tenant_id: uuid.UUID | None,
+        trigger_type: str,
+        agent_name: str,
+        input_summary: str | None = None,
+        output: dict[str, Any] | list[Any] | None = None,
+        guardrail_events: list[GuardrailCheckResult] | None = None,
+        human_override: bool = False,
+        override_by: uuid.UUID | None = None,
+        override_reason: str | None = None,
+        fallback_triggered: bool = False,
+        tenant_resolver: TenantResolver | None = None,
+    ) -> tuple[AgentDecisionLog | None, list[AgentGuardrailLog]]:
+        resolver = tenant_resolver or self.tenant_resolver
+        if tenant_id is None or resolver is None:
+            return None, []
+
+        try:
+            db_session, _ = await resolver.get_session_for_tenant_id(tenant_id)
+            async with db_session:
+                actions_taken = [
+                    {
+                        "layer": ev.layer,
+                        "rule": ev.rule,
+                        "action": ev.action_taken,
+                        "reason": ev.trigger_reason,
+                    }
+                    for ev in (guardrail_events or [])
+                ]
+
+                decision_repo = AgentDecisionLogRepository(db_session)
+                decision_log = await decision_repo.create(
+                    tenant_id=tenant_id,
+                    session_id=session_id,
+                    agent_name=agent_name,
+                    trigger_type=trigger_type,
+                    input_summary=input_summary,
+                    output=output,
+                    guardrail_actions_taken=actions_taken,
+                    human_override=human_override,
+                    override_by=override_by,
+                    override_reason=override_reason,
+                    fallback_triggered=fallback_triggered,
+                )
+
+                guardrail_repo = AgentGuardrailLogRepository(db_session, crypto=self.crypto)
+                persisted_guardrails: list[AgentGuardrailLog] = []
+                for ev in guardrail_events or []:
+                    if self._should_persist_guardrail_event(ev):
+                        g_log = await guardrail_repo.create(
+                            tenant_id=tenant_id,
+                            session_id=session_id,
+                            agent_name=ev.agent_name,
+                            guardrail_layer=ev.layer,
+                            guardrail_rule=ev.rule,
+                            input_hash=ev.input_hash or "",
+                            trigger_reason=ev.trigger_reason,
+                            raw_flagged_content=ev.raw_flagged_content,
+                            action_taken=ev.action_taken,
+                        )
+                        persisted_guardrails.append(g_log)
+
+                await db_session.commit()
+                return decision_log, persisted_guardrails
+        except Exception as exc:
+            logger.warning("Failed to persist agent decision / guardrail logs for session %s: %s", session_id, exc)
+            return None, []
 
     async def maybe_trigger_code_analysis(
         self, *, session_id: uuid.UUID, tenant_id: uuid.UUID | None, candidate_user_id: uuid.UUID | None,
         interviewer_ids: list[uuid.UUID], phase: str, current_code: str, current_language: str,
-        current_question: dict | None = None,
+        current_question: dict | None = None, tenant_resolver: TenantResolver | None = None,
     ) -> InterviewTriggerResult | None:
         """Called from `ws_gateway.py`'s `code_update` handler AFTER it
         persists the snapshot (M9's existing behavior is unchanged --
@@ -190,17 +273,40 @@ class AgentBridge:
             return None
         self.debouncer.record_trigger(session_id=session_id, code=current_code)
 
-        return await self._interview_agent_service.handle_trigger(
+        start_idx = len(self.guardrail_service.logged_events)
+        result = await self._interview_agent_service.handle_trigger(
             session_id=session_id, tenant_id=tenant_id, candidate_user_id=candidate_user_id,
             interviewer_ids=interviewer_ids, phase=phase, trigger="CODE_DIFF_MEANINGFUL",
             last_meaningful_diff=current_code, current_language=current_language,
             current_question=current_question,
         )
+        new_events = self.guardrail_service.logged_events[start_idx:]
+
+        latest_analysis = (
+            result.state.get("code_analysis_results", [])[-1:]
+            if result.state.get("code_analysis_results") else []
+        )
+        latest_copilot = (
+            result.state.get("copilot_suggestions", [])[-1:]
+            if result.state.get("copilot_suggestions") else []
+        )
+        await self._persist_logs(
+            session_id=session_id,
+            tenant_id=tenant_id,
+            trigger_type="CODE_DIFF_MEANINGFUL",
+            agent_name="code_analysis",
+            input_summary=f"language={current_language}, code_len={len(current_code)}",
+            output={"code_analysis": latest_analysis, "copilot": latest_copilot},
+            guardrail_events=new_events,
+            fallback_triggered=result.fallback_reason is not None,
+            tenant_resolver=tenant_resolver,
+        )
+        return result
 
     async def trigger_integrity_event(
         self, *, session_id: uuid.UUID, tenant_id: uuid.UUID | None, candidate_user_id: uuid.UUID | None,
         interviewer_ids: list[uuid.UUID], phase: str, event_type: str, confidence_score: float,
-        raw_signal_data: str,
+        raw_signal_data: str, tenant_resolver: TenantResolver | None = None,
     ) -> InterviewTriggerResult:
         """Called from a NEW `integrity_event` WebSocket message
         (Section: "triggered by client-side events (tab-switch,
@@ -209,50 +315,209 @@ class AgentBridge:
         tab-switch/paste-burst detection actually runs) -- the result
         is only ever broadcast to `interviewer`-role connections by
         `ws_gateway.py`, never back to the sender."""
-        return await self._interview_agent_service.handle_trigger(
+        start_idx = len(self.guardrail_service.logged_events)
+        result = await self._interview_agent_service.handle_trigger(
             session_id=session_id, tenant_id=tenant_id, candidate_user_id=candidate_user_id,
             interviewer_ids=interviewer_ids, phase=phase, trigger="INTEGRITY_EVENT",
             trigger_payload={"event_type": event_type, "confidence_score": confidence_score, "raw_signal_data": raw_signal_data},
         )
+        new_events = self.guardrail_service.logged_events[start_idx:]
+
+        await self._persist_logs(
+            session_id=session_id,
+            tenant_id=tenant_id,
+            trigger_type="INTEGRITY_EVENT",
+            agent_name="integrity",
+            input_summary=f"event_type={event_type}, confidence={confidence_score}",
+            output={
+                "integrity_signals_count": len(result.state.get("integrity_signals", [])),
+                "awaiting_approval": result.awaiting_human_approval,
+            },
+            guardrail_events=new_events,
+            fallback_triggered=result.fallback_reason is not None,
+            tenant_resolver=tenant_resolver,
+        )
+        return result
 
     async def trigger_question_request(
         self, *, session_id: uuid.UUID, tenant_id: uuid.UUID | None, candidate_user_id: uuid.UUID | None,
         interviewer_ids: list[uuid.UUID], phase: str, topic_tags: list[str] | None = None,
-        current_question: dict | None = None,
+        current_question: dict | None = None, tenant_resolver: TenantResolver | None = None,
     ) -> InterviewTriggerResult:
         """Called from a NEW `question_request` WebSocket message,
         staff-only (interviewer/recruiter/company_admin) -- see
         `ws_gateway.py`'s role check. Always ends with
         `awaiting_human_approval=True` (or a fallback if no questions
         are available), never auto-injects a question."""
-        return await self._interview_agent_service.handle_trigger(
+        start_idx = len(self.guardrail_service.logged_events)
+        result = await self._interview_agent_service.handle_trigger(
             session_id=session_id, tenant_id=tenant_id, candidate_user_id=candidate_user_id,
             interviewer_ids=interviewer_ids, phase=phase, trigger="QUESTION_REQUEST",
             trigger_payload={"topic_tags": topic_tags or []}, current_question=current_question,
         )
+        new_events = self.guardrail_service.logged_events[start_idx:]
+
+        await self._persist_logs(
+            session_id=session_id,
+            tenant_id=tenant_id,
+            trigger_type="QUESTION_REQUEST",
+            agent_name="question_strategist",
+            input_summary=f"topic_tags={topic_tags or []}",
+            output={
+                "suggested_question": result.state.get("suggested_question"),
+                "awaiting_approval": result.awaiting_human_approval,
+            },
+            guardrail_events=new_events,
+            fallback_triggered=result.fallback_reason is not None,
+            tenant_resolver=tenant_resolver,
+        )
+        return result
 
     async def trigger_phase_transition_request(
         self, *, session_id: uuid.UUID, tenant_id: uuid.UUID | None, candidate_user_id: uuid.UUID | None,
         interviewer_ids: list[uuid.UUID], phase: str, next_phase: str,
+        tenant_resolver: TenantResolver | None = None,
     ) -> InterviewTriggerResult:
         """Called from a NEW `phase_transition_request` WebSocket
         message, staff-only. Always pauses at `phase_transition_node`
         (Section: "Prevents accidental phase jumps during live
         session") -- the phase never actually changes until a
         `human_decision` message with `decision="CONFIRMED"` resumes it."""
-        return await self._interview_agent_service.handle_trigger(
+        start_idx = len(self.guardrail_service.logged_events)
+        result = await self._interview_agent_service.handle_trigger(
             session_id=session_id, tenant_id=tenant_id, candidate_user_id=candidate_user_id,
             interviewer_ids=interviewer_ids, phase=phase, trigger="PHASE_TRANSITION",
             trigger_payload={"next_phase": next_phase},
         )
+        new_events = self.guardrail_service.logged_events[start_idx:]
 
-    async def resume_human_decision(self, *, session_id: uuid.UUID, decision: str) -> InterviewTriggerResult:
+        await self._persist_logs(
+            session_id=session_id,
+            tenant_id=tenant_id,
+            trigger_type="PHASE_TRANSITION",
+            agent_name="phase_transition",
+            input_summary=f"from={phase}, to={next_phase}",
+            output={
+                "current_phase": result.state.get("phase"),
+                "awaiting_approval": result.awaiting_human_approval,
+            },
+            guardrail_events=new_events,
+            fallback_triggered=result.fallback_reason is not None,
+            tenant_resolver=tenant_resolver,
+        )
+        return result
+
+    async def trigger_session_completed(
+        self,
+        *,
+        session_id: uuid.UUID,
+        tenant_id: uuid.UUID | None,
+        candidate_user_id: uuid.UUID | None,
+        interviewer_ids: list[uuid.UUID],
+        phase: str = "WRAP_UP",
+        tenant_resolver: TenantResolver | None = None,
+    ) -> InterviewTriggerResult:
+        """Called when an interview session is ended by staff (M11).
+        Runs Graph 1's SESSION_COMPLETED (report_synthesis_node).
+        Always pauses at human_approval_node with approval_type="SCORECARD"."""
+        resolver = tenant_resolver or self.tenant_resolver
+        chat_messages = None
+        if tenant_id is not None and resolver is not None:
+            try:
+                db_session, _ = await resolver.get_session_for_tenant_id(tenant_id)
+                async with db_session:
+                    chat_repo = ChatMessageRepository(db_session)
+                    messages = await chat_repo.list_for_session(session_id)
+                    chat_messages = [
+                        {
+                            "from_role": m.from_role,
+                            "body": m.body,
+                            "sent_at": m.sent_at.isoformat() if m.sent_at else None,
+                            "from_user_id": str(m.from_user_id),
+                        }
+                        for m in messages
+                    ]
+            except Exception as exc:
+                logger.warning("Failed to fetch chat messages for session %s: %s", session_id, exc)
+                chat_messages = None
+
+        start_idx = len(self.guardrail_service.logged_events)
+        result = await self._interview_agent_service.handle_trigger(
+            session_id=session_id,
+            tenant_id=tenant_id,
+            candidate_user_id=candidate_user_id,
+            interviewer_ids=interviewer_ids,
+            phase=phase,
+            trigger="SESSION_COMPLETED",
+            trigger_payload={"chat_messages": chat_messages} if chat_messages else None,
+            chat_messages=chat_messages,
+        )
+        new_events = self.guardrail_service.logged_events[start_idx:]
+
+        await self._persist_logs(
+            session_id=session_id,
+            tenant_id=tenant_id,
+            trigger_type="SESSION_COMPLETED",
+            agent_name="report_synthesis",
+            input_summary=f"messages_count={len(chat_messages) if chat_messages else 0}",
+            output={
+                "scorecard": result.state.get("scorecard"),
+                "awaiting_approval": result.awaiting_human_approval,
+            },
+            guardrail_events=new_events,
+            fallback_triggered=result.fallback_reason is not None,
+            tenant_resolver=tenant_resolver,
+        )
+        return result
+
+    async def resume_human_decision(
+
+        self,
+        *,
+        session_id: uuid.UUID,
+        decision: str,
+        tenant_id: uuid.UUID | None = None,
+        override_by: uuid.UUID | None = None,
+        tenant_resolver: TenantResolver | None = None,
+    ) -> InterviewTriggerResult:
         """Called from a NEW `human_decision` WebSocket message,
         staff-only. `decision` is one of APPROVED/EDITED/REJECTED
         (question or scorecard) or CONFIRMED (phase transition) -- the
         client is responsible for sending the right one, since it's the
         one that was shown the corresponding prompt over `agent_event`."""
-        return await self._interview_agent_service.resume_after_human_decision(session_id=session_id, decision=decision)
+        start_idx = len(self.guardrail_service.logged_events)
+        result = await self._interview_agent_service.resume_after_human_decision(
+            session_id=session_id, decision=decision
+        )
+        new_events = self.guardrail_service.logged_events[start_idx:]
+
+        resolved_tenant_id = tenant_id
+        if resolved_tenant_id is None and result.state.get("tenant_id"):
+            try:
+                resolved_tenant_id = uuid.UUID(str(result.state["tenant_id"]))
+            except (ValueError, TypeError):
+                pass
+
+        is_override = decision in ("EDITED", "REJECTED")
+        await self._persist_logs(
+            session_id=session_id,
+            tenant_id=resolved_tenant_id,
+            trigger_type="HUMAN_DECISION",
+            agent_name="human_approval",
+            input_summary=f"decision={decision}",
+            output={
+                "phase": result.state.get("phase"),
+                "question_approved": result.state.get("human_approved_question"),
+                "scorecard_approved": result.state.get("scorecard_approved"),
+            },
+            guardrail_events=new_events,
+            human_override=is_override,
+            override_by=override_by,
+            override_reason=decision,
+            fallback_triggered=result.fallback_reason is not None,
+            tenant_resolver=tenant_resolver,
+        )
+        return result
 
     async def get_state(self, session_id: uuid.UUID) -> dict | None:
         return await self._interview_agent_service.get_state(session_id)

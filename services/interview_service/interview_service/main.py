@@ -18,7 +18,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .dependencies import _event_producer
-from .routes import interview_router
+from .routes import interview_router, scorecard_router
 from .ws_gateway import router as ws_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -34,7 +34,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="InSyncHire Interview Service", version="0.1.0", lifespan=lifespan)
 
 app.include_router(interview_router, tags=["interviews"])
+app.include_router(scorecard_router, tags=["scorecards"])
 app.include_router(ws_router, tags=["live-room"])
+
 
 
 @app.get("/health")

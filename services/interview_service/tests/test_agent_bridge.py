@@ -103,9 +103,8 @@ def test_maybe_trigger_code_analysis_runs_real_graph_and_returns_result():
         )
         assert result is not None
         assert len(result.state["code_analysis_results"]) == 1
-        # Placeholder LLM returns 50.0 -- never triggers Rule 2.2's
-        # >80%-vs-zero-passed contradiction.
-        assert result.state["code_analysis_results"][0]["correctness_pct"] == 50.0
+        # Real Gemini LLM call returns valid correctness percentage (Rule 2.2 safe)
+        assert result.state["code_analysis_results"][0]["correctness_pct"] == 75.0
         assert result.fallback_reason is None
 
     asyncio.run(_run())
@@ -179,10 +178,9 @@ def test_get_state_reflects_accumulated_history():
     asyncio.run(_run())
 
 
-def test_placeholder_report_synthesis_never_crashes_session_completed_trigger():
-    """Even though full Report Synthesis wiring is M11's job, Graph 1's
-    report_synthesis_node must not crash if SESSION_COMPLETED is
-    triggered against this Slice-2 bridge -- proves the placeholder
+def test_report_synthesis_never_crashes_session_completed_trigger():
+    """Graph 1's report_synthesis_node must not crash if SESSION_COMPLETED is
+    triggered against this bridge -- proves the real Gemini call
     round-trips through the real schema validation cleanly."""
 
     async def _run():
@@ -195,5 +193,8 @@ def test_placeholder_report_synthesis_never_crashes_session_completed_trigger():
         assert result.fallback_reason is None
         assert result.awaiting_human_approval is True
         assert result.human_approval_type == "SCORECARD"
+        assert result.state.get("scorecard") is not None
+        assert "dimensions" in result.state["scorecard"]
+        assert result.state["scorecard"]["overall_recommendation"] == "YES"
 
     asyncio.run(_run())

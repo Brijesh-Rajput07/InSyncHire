@@ -49,7 +49,26 @@ class InterviewSessionResponse(BaseModel):
 class JoinInterviewResponse(BaseModel):
     session_id: uuid.UUID
     role_in_session: str
+
     room_token: str
     ws_connect_token: str
     joined_at: datetime
     message: str = "Joined interview session"
+
+
+class ScorecardResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    scorecard_id: uuid.UUID
+    tenant_id: uuid.UUID
+    session_id: uuid.UUID
+    candidate_user_id: uuid.UUID
+    overall_recommendation: str
+    overall_summary: str
+    recommendation_rationale: str
+    dimensions: dict | list
+    integrity_summary: dict | list
+    evidence_citations: list[str]
+    is_final: bool
+    created_at: datetime
+    updated_at: datetime | None = None
