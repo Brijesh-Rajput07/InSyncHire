@@ -29,7 +29,9 @@ from job_service.models import GlobalBase
 from job_service.repositories import GlobalUserRepository
 from job_service.services import ApplicationService, JobPostingService, PublicBoardService
 from job_service.tenant_db import TenantResolver
-from shared.db import make_session_factory
+from reporting_service.consumer import ReportingConsumer
+from reporting_service.models import ReportingBase, TenantStats
+from shared.db import make_engine, make_session_factory
 
 from .conftest import build_fake_redis, build_global_test_engine, build_test_crypto, build_test_fingerprint, seed_active_tenant, seed_global_user
 
@@ -43,11 +45,14 @@ def _build_token_service(redis) -> TokenService:
 
 
 class FakePublisher:
-    def __init__(self):
+    def __init__(self, consumer=None):
+        self.consumer = consumer
         self.published = []
 
     async def publish(self, topic, event):
         self.published.append((topic, event))
+        if self.consumer is not None:
+            await self.consumer.handle_event(topic, event)
 
 
 def test_full_job_posting_and_application_flow():
@@ -61,17 +66,26 @@ def test_full_job_posting_and_application_flow():
         tenant = await seed_active_tenant(global_session_factory, crypto, subdomain="acme", company_name="Acme Corp")
         resolver = TenantResolver(global_session_factory=global_session_factory, crypto=crypto)
 
+        reporting_engine = make_engine("sqlite+aiosqlite:///:memory:")
+        async with reporting_engine.begin() as conn:
+            await conn.run_sync(ReportingBase.metadata.create_all)
+        reporting_session_factory = make_session_factory(reporting_engine)
+        reporting_consumer = ReportingConsumer(reporting_session_factory)
+        async with reporting_session_factory() as r_sess:
+            r_sess.add(TenantStats(tenant_id=tenant.tenant_id, subdomain="acme", company_name="Acme Corp", status="ACTIVE"))
+            await r_sess.commit()
+
         redis = build_fake_redis()
         token_service = _build_token_service(redis)
         global_user_repo = GlobalUserRepository(global_session_factory)
         auth_dependency.configure(token_service, global_user_repo)
 
-        publisher = FakePublisher()
+        publisher = FakePublisher(reporting_consumer)
         app.dependency_overrides[get_tenant_resolver] = lambda: resolver
         app.dependency_overrides[get_job_posting_service] = lambda: JobPostingService(publish=publisher.publish)
         app.dependency_overrides[get_application_service] = lambda: ApplicationService(publish=publisher.publish)
         app.dependency_overrides[get_public_board_service] = lambda: PublicBoardService(
-            tenant_resolver=resolver, max_tenants_scanned=200
+            reporting_session_factory=reporting_session_factory
         )
 
         try:
@@ -159,6 +173,7 @@ def test_full_job_posting_and_application_flow():
         finally:
             app.dependency_overrides.clear()
             await resolver.dispose_all()
+            await reporting_engine.dispose()
             await global_engine.dispose()
 
     asyncio.run(_run())

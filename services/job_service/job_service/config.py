@@ -37,6 +37,9 @@ class JobServiceConfig:
     global_db_dsn: str = os.getenv(
         "GLOBAL_DB_DSN", "postgresql+asyncpg://postgres:postgres@localhost:5433/insynchire_global"
     )
+    reporting_db_dsn: str = os.getenv(
+        "REPORTING_DB_DSN", "postgresql+asyncpg://postgres:postgres@localhost:5433/insynchire_reporting"
+    )
     redis_url: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
     kafka_bootstrap_servers: str = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
 

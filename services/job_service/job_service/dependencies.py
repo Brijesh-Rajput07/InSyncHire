@@ -133,8 +133,15 @@ def get_application_service() -> ApplicationService:
     return ApplicationService(publish=_event_producer.publish, ranking_bridge=get_ranking_bridge())
 
 
+_reporting_engine = make_engine(_config.reporting_db_dsn)
+_reporting_session_factory = make_session_factory(_reporting_engine)
+
+
+def get_reporting_session_factory():
+    return _reporting_session_factory
+
+
 def get_public_board_service() -> PublicBoardService:
     return PublicBoardService(
-        tenant_resolver=get_tenant_resolver(),
-        max_tenants_scanned=_config.public_board_max_tenants_scanned,
+        reporting_session_factory=get_reporting_session_factory(),
     )

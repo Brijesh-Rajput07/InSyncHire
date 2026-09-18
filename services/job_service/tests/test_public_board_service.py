@@ -1,117 +1,139 @@
 # LOCATION: services/job_service/tests/test_public_board_service.py
 
 """
-Tests PublicBoardService against REAL temp-file SQLite tenant DBs
-(same "genuinely exercise the decrypt-then-connect path" philosophy as
-tenant_service's tests) -- proves the interim cross-tenant scan
-actually aggregates OPEN jobs from multiple tenants and skips CLOSED
-ones, not just that the method returns something.
+Tests PublicBoardService against REAL reporting_db aggregate (M12).
+Proves the candidate job board reads directly from reporting_db.job_stats in a
+single fast query -- candidates NEVER query tenant DBs directly.
+Aggregates OPEN jobs across multiple tenants and skips CLOSED ones.
 """
+
+from __future__ import annotations
 
 import asyncio
 import uuid
+from datetime import datetime, timezone
 
-from job_service.models import GlobalBase
-from job_service.repositories import JobOpeningRepository
 from job_service.services import PublicBoardService
-from job_service.tenant_db import TenantResolver
-from shared.db import make_session_factory
-
-from .conftest import build_global_test_engine, build_test_crypto, seed_active_tenant
+from reporting_service.models import JobStats, ReportingBase
+from shared.db import make_engine, make_session_factory
 
 
-async def _seed_job(tenant_resolver, tenant_id, *, title, status="OPEN"):
-    session, _ = await tenant_resolver.get_session_for_tenant_id(tenant_id)
-    try:
-        job = await JobOpeningRepository(session).create(
-            tenant_id=tenant_id, org_id=uuid.uuid4(), title=title, description="desc",
-            requirements=None, skills_tags=["python"], experience_level=None, location=None,
-            salary_min=None, salary_max=None, posted_by=uuid.uuid4(),
+async def _seed_job_stat(
+    session_factory,
+    *,
+    job_id: uuid.UUID | None = None,
+    tenant_id: uuid.UUID | None = None,
+    company_name: str = "Acme Corp",
+    tenant_subdomain: str = "acme",
+    title: str = "Backend Engineer",
+    status: str = "OPEN",
+    created_at: datetime | None = None,
+):
+    async with session_factory() as session:
+        stat = JobStats(
+            job_id=job_id or uuid.uuid4(),
+            tenant_id=tenant_id or uuid.uuid4(),
+            org_id=uuid.uuid4(),
+            company_name=company_name,
+            tenant_subdomain=tenant_subdomain,
+            title=title,
+            description="Build cool things",
+            requirements="Python experience",
+            skills_tags=["python", "fastapi"],
+            experience_level="Senior",
+            location="Remote",
+            salary_min=120000,
+            salary_max=160000,
+            status=status,
+            created_at=created_at or datetime.now(timezone.utc),
         )
-        if status == "CLOSED":
-            await JobOpeningRepository(session).close(job)
+        session.add(stat)
         await session.commit()
-    finally:
-        await session.close()
+        return stat
 
 
 def test_list_open_jobs_aggregates_across_tenants_and_skips_closed():
     async def _run():
-        engine = build_global_test_engine()
+        engine = make_engine("sqlite+aiosqlite:///:memory:")
         async with engine.begin() as conn:
-            await conn.run_sync(GlobalBase.metadata.create_all)
+            await conn.run_sync(ReportingBase.metadata.create_all)
         session_factory = make_session_factory(engine)
-        crypto = build_test_crypto()
 
-        tenant_a = await seed_active_tenant(
-            session_factory, crypto, subdomain="acme", company_name="Acme", company_domain="acme-corp.com"
+        tenant_a = uuid.uuid4()
+        tenant_b = uuid.uuid4()
+
+        await _seed_job_stat(
+            session_factory,
+            tenant_id=tenant_a,
+            company_name="Acme",
+            tenant_subdomain="acme",
+            title="Acme Open Job",
+            status="OPEN",
         )
-        tenant_b = await seed_active_tenant(
-            session_factory, crypto, subdomain="beta", company_name="Beta", company_domain="beta-corp.com"
+        await _seed_job_stat(
+            session_factory,
+            tenant_id=tenant_a,
+            company_name="Acme",
+            tenant_subdomain="acme",
+            title="Acme Closed Job",
+            status="CLOSED",
+        )
+        await _seed_job_stat(
+            session_factory,
+            tenant_id=tenant_b,
+            company_name="Beta",
+            tenant_subdomain="beta",
+            title="Beta Open Job",
+            status="OPEN",
         )
 
-        resolver = TenantResolver(global_session_factory=session_factory, crypto=crypto)
-
-        await _seed_job(resolver, tenant_a.tenant_id, title="Acme Open Job")
-        await _seed_job(resolver, tenant_a.tenant_id, title="Acme Closed Job", status="CLOSED")
-        await _seed_job(resolver, tenant_b.tenant_id, title="Beta Open Job")
-
-        service = PublicBoardService(tenant_resolver=resolver, max_tenants_scanned=200)
+        service = PublicBoardService(reporting_session_factory=session_factory)
         jobs = await service.list_open_jobs()
 
         titles = {j["title"] for j in jobs}
         assert titles == {"Acme Open Job", "Beta Open Job"}
 
         by_title = {j["title"]: j for j in jobs}
-        assert by_title["Acme Open Job"]["tenant_id"] == tenant_a.tenant_id
+        assert by_title["Acme Open Job"]["tenant_id"] == tenant_a
         assert by_title["Acme Open Job"]["tenant_subdomain"] == "acme"
         assert by_title["Beta Open Job"]["company_name"] == "Beta"
 
-        await resolver.dispose_all()
         await engine.dispose()
 
     asyncio.run(_run())
 
 
-def test_list_open_jobs_empty_when_no_tenants():
+def test_list_open_jobs_empty_when_no_jobs():
     async def _run():
-        engine = build_global_test_engine()
+        engine = make_engine("sqlite+aiosqlite:///:memory:")
         async with engine.begin() as conn:
-            await conn.run_sync(GlobalBase.metadata.create_all)
+            await conn.run_sync(ReportingBase.metadata.create_all)
         session_factory = make_session_factory(engine)
-        crypto = build_test_crypto()
-        resolver = TenantResolver(global_session_factory=session_factory, crypto=crypto)
 
-        service = PublicBoardService(tenant_resolver=resolver, max_tenants_scanned=200)
+        service = PublicBoardService(reporting_session_factory=session_factory)
         jobs = await service.list_open_jobs()
         assert jobs == []
 
-        await resolver.dispose_all()
         await engine.dispose()
 
     asyncio.run(_run())
 
 
-def test_max_tenants_scanned_is_respected():
+def test_candidates_never_query_tenant_db_directly():
+    """Confirms PublicBoardService requires reporting_session_factory and does not accept or call TenantResolver."""
     async def _run():
-        engine = build_global_test_engine()
+        engine = make_engine("sqlite+aiosqlite:///:memory:")
         async with engine.begin() as conn:
-            await conn.run_sync(GlobalBase.metadata.create_all)
+            await conn.run_sync(ReportingBase.metadata.create_all)
         session_factory = make_session_factory(engine)
-        crypto = build_test_crypto()
 
-        tenant_a = await seed_active_tenant(session_factory, crypto, subdomain="acme", company_domain="acme-corp.com")
-        tenant_b = await seed_active_tenant(session_factory, crypto, subdomain="beta", company_domain="beta-corp.com")
-        resolver = TenantResolver(global_session_factory=session_factory, crypto=crypto)
+        service = PublicBoardService(reporting_session_factory=session_factory)
+        assert hasattr(service, "_reporting_session_factory")
+        assert not hasattr(service, "_tenant_resolver")
 
-        await _seed_job(resolver, tenant_a.tenant_id, title="Job A")
-        await _seed_job(resolver, tenant_b.tenant_id, title="Job B")
-
-        service = PublicBoardService(tenant_resolver=resolver, max_tenants_scanned=1)
         jobs = await service.list_open_jobs()
-        assert len(jobs) == 1  # only one tenant scanned
+        assert isinstance(jobs, list)
 
-        await resolver.dispose_all()
         await engine.dispose()
 
     asyncio.run(_run())

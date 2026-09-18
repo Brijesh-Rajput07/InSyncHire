@@ -21,3 +21,7 @@ __pycache__/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Build and test artifacts
+*.egg-info/
+.pytest_cache/

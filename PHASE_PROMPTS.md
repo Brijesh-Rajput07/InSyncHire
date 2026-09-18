@@ -530,7 +530,7 @@ cd services/job_service && python -m pytest -q
 
 ## Phase 18 — M12: Reporting Service + system admin dashboard
 
-**Status: 🔲 NOT BUILT.**
+**Status: ✅ Built & verified.**
 
 ### Build prompt
 ```
