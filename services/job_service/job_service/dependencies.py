@@ -105,8 +105,32 @@ def get_job_posting_service() -> JobPostingService:
     return JobPostingService(publish=_event_producer.publish)
 
 
+import logging
+from typing import Any
+from .ranking_bridge import RankingBridge
+
+_logger = logging.getLogger("job_service.dependencies")
+_ranking_bridge: RankingBridge | None = None
+
+
+async def _safe_publish(topic: str, event: Any) -> None:
+    try:
+        if _event_producer._producer is None:
+            await _event_producer.start()
+        await _event_producer.publish(topic, event)
+    except Exception as exc:
+        _logger.warning("Failed to publish event to %s: %s", topic, exc)
+
+
+def get_ranking_bridge() -> RankingBridge:
+    global _ranking_bridge
+    if _ranking_bridge is None:
+        _ranking_bridge = RankingBridge(publish=_safe_publish)
+    return _ranking_bridge
+
+
 def get_application_service() -> ApplicationService:
-    return ApplicationService(publish=_event_producer.publish)
+    return ApplicationService(publish=_event_producer.publish, ranking_bridge=get_ranking_bridge())
 
 
 def get_public_board_service() -> PublicBoardService:

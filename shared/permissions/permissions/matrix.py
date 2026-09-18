@@ -99,6 +99,9 @@ _ADDITIONAL_ENTRIES: dict[str, str | list[str]] = {
     "POST /tenant/invites":           ["company_admin"],
     "POST /tenant/invites/accept":    "*",  # any authenticated user may attempt to accept an invite addressed to them
     "POST /tenant/select":            "*",  # any authenticated user may attempt to select a tenant they claim membership in
+    "POST /jobs/{id}/ranking/decision": ["company_admin", "recruiter"],
+    "POST /jobs/{id}/ranking/approve":  ["company_admin", "recruiter"],
+    "POST /jobs/{id}/ranking/reject":   ["company_admin", "recruiter"],
 }
 
 PERMISSION_MATRIX: dict[str, str | list[str]] = {**_SECTION_4A_MATRIX, **_ADDITIONAL_ENTRIES}

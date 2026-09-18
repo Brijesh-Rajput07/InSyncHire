@@ -59,6 +59,11 @@ class JobServiceConfig:
     # Reporting Service (M12) replaces this with a single aggregate read.
     public_board_max_tenants_scanned: int = int(os.getenv("PUBLIC_BOARD_MAX_TENANTS_SCANNED", "200"))
 
+    # LLM / Gemini config for AI Ranking Agent (Section 10i: secrets from env only)
+    gemini_api_key: str | None = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    llm_request_timeout_seconds: float = float(os.getenv("LLM_REQUEST_TIMEOUT_SECONDS", "30.0"))
+
 
 _cached: JobServiceConfig | None = None
 

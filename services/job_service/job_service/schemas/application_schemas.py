@@ -35,3 +35,16 @@ class ApplicationResponse(BaseModel):
 
 class AdvanceOrRejectRequest(BaseModel):
     reason: str | None = None
+
+
+class RankingDecisionRequest(BaseModel):
+    approved: bool
+    reason: str | None = None
+
+
+class RankingDecisionResponse(BaseModel):
+    job_id: uuid.UUID
+    thread_id: str
+    approved: bool
+    published: bool
+    ranked_count: int

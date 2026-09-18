@@ -14,7 +14,9 @@ verified tenant-scoped token, same as JobPostingService.
 
 from __future__ import annotations
 
+import logging
 import uuid
+from typing import Any
 
 from insynchire_events import Topics
 from insynchire_events.schemas import ApplicationSubmittedEvent, CandidateAdvancedEvent, CandidateRejectedEvent
@@ -22,7 +24,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import JobApplication
+from ..ranking_bridge import RankingBridge, RankingRunResult
 from ..repositories import JobApplicationRepository, JobOpeningRepository
+
+logger = logging.getLogger("job_service.application_service")
+
+_DEFAULT_BRIDGE = object()
 
 
 class ApplicationError(Exception):
@@ -50,8 +57,12 @@ class ApplicationNotInThisOrgError(ApplicationError):
 
 
 class ApplicationService:
-    def __init__(self, *, publish):
+    def __init__(self, *, publish, ranking_bridge: Any = _DEFAULT_BRIDGE):
         self._publish = publish
+        if ranking_bridge is _DEFAULT_BRIDGE:
+            self._ranking_bridge = RankingBridge(publish=publish)
+        else:
+            self._ranking_bridge = ranking_bridge
 
     async def submit_application(
         self,
@@ -120,12 +131,74 @@ class ApplicationService:
         return application
 
     async def list_applicants(
-        self, session: AsyncSession, *, job_id: uuid.UUID, org_id: uuid.UUID
+        self,
+        session: AsyncSession,
+        *,
+        job_id: uuid.UUID,
+        org_id: uuid.UUID,
+        tenant_id: uuid.UUID | None = None,
+        trace_id: str = "unset",
     ) -> list[JobApplication]:
         job = await JobOpeningRepository(session).get_by_id(job_id)
         if job is None or job.org_id != org_id:
             raise ApplicationNotInThisOrgError()
-        return await JobApplicationRepository(session).list_for_job(job_id)
+
+        app_repo = JobApplicationRepository(session)
+        applications = await app_repo.list_for_job(job_id)
+
+        # Trigger AI Ranking Agent (Graph 2) if applications exist and any are unranked
+        if applications and self._ranking_bridge is not None and any(a.ai_rank is None for a in applications):
+            try:
+                run_result = await self._ranking_bridge.start_ranking_for_job(
+                    job=job,
+                    applications=applications,
+                    tenant_id=tenant_id or job.tenant_id,
+                    trace_id=trace_id,
+                )
+                if run_result.ranking_result and not run_result.blocked:
+                    for ranked in run_result.ranking_result.ranked_candidates:
+                        for app in applications:
+                            if str(app.candidate_user_id) == str(ranked.user_id):
+                                evidence = {
+                                    "match_score": ranked.match_score,
+                                    "evidence_narrative": ranked.evidence_narrative,
+                                    "matched_skills": ranked.matched_skills,
+                                    "gaps": ranked.gaps,
+                                    "confidence": ranked.confidence,
+                                    "rank": ranked.rank,
+                                }
+                                await app_repo.update_ai_rank(app, ai_rank=ranked.rank, ai_rank_evidence=evidence)
+                                break
+                    await session.commit()
+                    applications = await app_repo.list_for_job(job_id)
+            except Exception as exc:
+                logger.warning("AI Ranking Agent execution encountered an error: %s", exc)
+
+        return applications
+
+    async def decide_ranking(
+        self,
+        session: AsyncSession,
+        *,
+        job_id: uuid.UUID,
+        org_id: uuid.UUID,
+        approved: bool,
+        tenant_id: uuid.UUID,
+        trace_id: str = "unset",
+    ) -> RankingRunResult:
+        job = await JobOpeningRepository(session).get_by_id(job_id)
+        if job is None or job.org_id != org_id:
+            raise ApplicationNotInThisOrgError()
+
+        if self._ranking_bridge is None:
+            raise ApplicationError("Ranking service is not configured")
+
+        return await self._ranking_bridge.resume_ranking_decision(
+            job_id=job_id,
+            approved=approved,
+            tenant_id=tenant_id,
+            trace_id=trace_id,
+        )
 
     async def advance(
         self, session: AsyncSession, *, application_id: uuid.UUID, org_id: uuid.UUID,
