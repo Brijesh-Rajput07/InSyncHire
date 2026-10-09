@@ -1,0 +1,30 @@
+/* Theme 4: Warm Paper (Cream / editorial parchment, warm sepia charcoal ink, literary warmth) */
+[data-theme='warm-paper'] {
+  --surface-bg: #f5ede3;
+  --surface-card: #fcf8f2;
+  --surface-elevated: #ede3d5;
+  --surface-subtle: #e4d6c4;
+
+  --border: #7a685e;
+  --border-subtle: #8c786c;
+
+  --text-primary: #261f1c;
+  --text-secondary: #554842;
+  --text-muted: #655750;
+
+  --primary: #8a4623;
+  --primary-hover: #6e3518;
+  --primary-focus: rgba(138, 70, 35, 0.25);
+  --primary-contrast: #ffffff;
+
+  --ai: #6d28d9;
+  --ai-glow: rgba(109, 40, 217, 0.2);
+
+  --success: #166534;
+  --warning: #9a3412;
+  --danger: #991b1b;
+  --danger-contrast: #ffffff;
+
+  --focus-ring: #8a4623;
+  --shadow-color: rgba(38, 31, 28, 0.08);
+}

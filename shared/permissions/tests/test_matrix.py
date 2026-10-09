@@ -71,7 +71,22 @@ def test_both_invite_route_spellings_present():
 
 def test_candidate_pipeline_actions_restricted_to_staff():
     assert is_allowed("POST", "/applications/123/advance", "recruiter") is True
+    assert is_allowed("POST", "/applications/123/advance", "company_admin") is True
     assert is_allowed("POST", "/applications/123/advance", "candidate") is False
+    assert is_allowed("POST", "/applications/123/advance", "interviewer") is False
+    assert is_allowed("POST", "/applications/123/advance", None) is False
+
+    assert is_allowed("POST", "/applications/123/hire", "company_admin") is True
+    assert is_allowed("POST", "/applications/123/hire", "recruiter") is True
+    assert is_allowed("POST", "/applications/123/hire", "candidate") is False
+    assert is_allowed("POST", "/applications/123/hire", "interviewer") is False
+    assert is_allowed("POST", "/applications/123/hire", None) is False
+
+    assert is_allowed("POST", "/applications/123/reject", "company_admin") is True
+    assert is_allowed("POST", "/applications/123/reject", "recruiter") is True
+    assert is_allowed("POST", "/applications/123/reject", "candidate") is False
+    assert is_allowed("POST", "/applications/123/reject", "interviewer") is False
+    assert is_allowed("POST", "/applications/123/reject", None) is False
 
 
 def test_scorecard_approval_is_interviewer_only():

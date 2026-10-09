@@ -70,11 +70,6 @@ class InterviewServiceConfig:
     # M10 Slice 3: sampling rate for routine PASSED guardrail events (1-in-N, default 10)
     guardrail_passed_sample_rate: int = int(os.getenv("GUARDRAIL_PASSED_SAMPLE_RATE", "10"))
 
-    # Phase 15 (M11 Part 1): LLM provider configuration (Section 10i: secrets from env only)
-    gemini_api_key: str | None = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-    llm_request_timeout_seconds: float = float(os.getenv("LLM_REQUEST_TIMEOUT_SECONDS", "30.0"))
-
 
 _cached: InterviewServiceConfig | None = None
 

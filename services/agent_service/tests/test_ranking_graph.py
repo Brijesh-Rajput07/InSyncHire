@@ -305,3 +305,30 @@ def test_similar_past_jobs_do_not_affect_rule_based_score():
         )
 
     asyncio.run(_run())
+
+
+def test_ranking_agent_service_llm_unavailable_returns_blocked_result():
+    """Rule B3: Behavior on LLMUnavailableError: text adapter raises, so catch it in
+    RankingAgentService and return a blocked/unavailable result (never crash)."""
+    from insynchire_llm.errors import LLMUnavailableError
+
+    async def _run():
+        guardrail_service = build_guardrail_service()
+
+        async def failing_narrative(prompt: str) -> str:
+            raise LLMUnavailableError("All Groq models/slots exhausted")
+
+        service = RankingAgentService(
+            guardrail_service=guardrail_service, narrative_llm_call=failing_narrative
+        )
+
+        job = _job(skills_tags=["python", "fastapi"])
+        result = await service.start_ranking(job_opening=job, candidate_profiles=[_candidate()], trace_id="t1")
+
+        assert result.blocked is True
+        assert "LLM unavailable" in (result.block_reason or "")
+        assert result.awaiting_human_approval is False
+        assert result.ranking_result is None
+        assert result.published is False
+
+    asyncio.run(_run())

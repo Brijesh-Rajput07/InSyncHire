@@ -1,0 +1,30 @@
+/* Theme 3: Midnight (True OLED pitch black, vibrant electric accents, razor borders) */
+[data-theme='midnight'] {
+  --surface-bg: #000000;
+  --surface-card: #09090b;
+  --surface-elevated: #131316;
+  --surface-subtle: #1a1a1f;
+
+  --border: #63636e;
+  --border-subtle: #4d4d58;
+
+  --text-primary: #fafafa;
+  --text-secondary: #b4b4bb;
+  --text-muted: #9a9aa2;
+
+  --primary: #00e5ff;
+  --primary-hover: #00b4d8;
+  --primary-focus: rgba(0, 229, 255, 0.3);
+  --primary-contrast: #000000;
+
+  --ai: #c084fc;
+  --ai-glow: rgba(192, 132, 252, 0.3);
+
+  --success: #4ade80;
+  --warning: #facc15;
+  --danger: #f87171;
+  --danger-contrast: #000000;
+
+  --focus-ring: #00e5ff;
+  --shadow-color: rgba(0, 0, 0, 0.85);
+}

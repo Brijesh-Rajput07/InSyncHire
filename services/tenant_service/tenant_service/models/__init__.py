@@ -3,10 +3,10 @@
 """Tenant Service's SQLAlchemy models, split by physical database."""
 
 from .base import GlobalBase, TenantBase
-from .global_models import GlobalUser, Tenant
+from .global_models import GlobalUser, Tenant, UserTenantIndex
 from .tenant_models import InvitedUser, Organization, TenantUserMembership
 
 __all__ = [
-    "GlobalBase", "TenantBase", "Tenant", "GlobalUser",
+    "GlobalBase", "TenantBase", "Tenant", "GlobalUser", "UserTenantIndex",
     "Organization", "TenantUserMembership", "InvitedUser",
 ]

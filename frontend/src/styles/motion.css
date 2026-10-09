@@ -1,0 +1,204 @@
+/**
+ * InSyncHire Motion & Animation System
+ * Smooth, intentional, physics-based motion with strict reduced-motion compliance.
+ */
+
+/* =========================================================================
+ * 1. KEYFRAME ANIMATIONS
+ * ========================================================================= */
+
+/* AI stream border pulse */
+@keyframes ai-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px var(--ai),
+      0 0 12px 0 var(--ai-glow);
+    border-color: var(--ai);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--ai),
+      0 0 24px 2px var(--ai-glow);
+    border-color: var(--ai);
+  }
+}
+
+/* AI badge subtle shimmer/sparkle */
+@keyframes ai-glow-pulse {
+  0%,
+  100% {
+    opacity: 0.85;
+    filter: drop-shadow(0 0 2px var(--ai));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 8px var(--ai));
+  }
+}
+
+/* Cadenced element reveal */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Skeleton shimmer sweep */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Streaming terminal cursor blink */
+@keyframes cursorBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* =========================================================================
+ * 2. ANIMATION UTILITIES
+ * ========================================================================= */
+
+.animate-ai-pulse {
+  animation: ai-pulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-fade-in {
+  animation: fadeIn var(--duration-normal) var(--ease-decelerate) both;
+}
+
+.animate-slide-up {
+  animation: slideUp var(--duration-normal) var(--ease-decelerate) both;
+}
+
+.animate-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--surface-elevated) 0%,
+    var(--surface-subtle) 50%,
+    var(--surface-elevated) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+
+.cursor-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.15em;
+  vertical-align: -0.15em;
+  background-color: var(--ai);
+  animation: cursorBlink 0.9s step-start infinite;
+}
+
+/* AI glyph ✦ styling: ALWAYS subtle violet accent and glow */
+.ai-glyph {
+  color: var(--ai) !important;
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  animation: ai-glow-pulse 3s ease-in-out infinite;
+}
+
+/* Cadenced staggered reveal helpers */
+.stagger-1 {
+  animation-delay: 50ms;
+}
+.stagger-2 {
+  animation-delay: 100ms;
+}
+.stagger-3 {
+  animation-delay: 150ms;
+}
+.stagger-4 {
+  animation-delay: 200ms;
+}
+.stagger-5 {
+  animation-delay: 250ms;
+}
+
+/* =========================================================================
+ * 3. VIEW TRANSITIONS API
+ * ========================================================================= */
+::view-transition-old(root) {
+  animation: 180ms var(--ease-accelerate) both fade-out;
+}
+::view-transition-new(root) {
+  animation: 220ms var(--ease-decelerate) both fade-in;
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* =========================================================================
+ * 4. ACCESSIBILITY: PREFERS-REDUCED-MOTION
+ * ========================================================================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .cursor-caret {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  .ai-glyph {
+    animation: none !important;
+  }
+
+  .animate-ai-pulse {
+    animation: none !important;
+    box-shadow: 0 0 0 1px var(--ai) !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

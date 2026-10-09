@@ -11,6 +11,8 @@ from .tenant_models import (
     CodeSnapshot,
     InterviewParticipant,
     InterviewSession,
+    JobApplication,
+    JobOpening,
     Scorecard,
     ScorecardApproval,
 )
@@ -19,5 +21,5 @@ __all__ = [
     "GlobalBase", "TenantBase", "Tenant", "GlobalUser",
     "InterviewSession", "InterviewParticipant", "CodeSnapshot",
     "AgentDecisionLog", "AgentGuardrailLog", "ChatMessage",
-    "Scorecard", "ScorecardApproval",
+    "Scorecard", "ScorecardApproval", "JobOpening", "JobApplication",
 ]

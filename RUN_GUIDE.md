@@ -16,9 +16,13 @@ insynchire/
 │   ├── auth-tokens/                  ← M3: shared encrypted-JWT token system (+ FIX-M2 fingerprint re-validation)
 │   └── permissions/                  ← FIX-M3: canonical PERMISSION_MATRIX
 └── services/
-    ├── migration_service/            ← M1: tenant DB provisioning (+ FIX-M1 agent/process log tables)
+    ├── migration_service/            ← M1: tenant DB provisioning (+ FIX-M1 tables, 0009 interview rounds)
     ├── auth_service/                 ← M2: signup (company + candidate), login, cookies (+ FIX-M2 users_db fix)
-    └── tenant_service/               ← M3: company_admin bootstrap, invites, tenant selection (+ FIX-M3 matrix/edge cases)
+    ├── tenant_service/               ← M3: company_admin bootstrap, invites, tenant selection (+ FIX-M3 matrix/edge cases)
+    ├── user_profile_service/         ← M4: candidate profiles, resumes, notifications
+    ├── job_service/                  ← M5/B2/B2.1: job postings, applications, interview rounds state machine & atomic advance/hire/reject
+    ├── interview_service/            ← M8/M9/M11/B2: live interview sessions, websocket room, round scheduling & scorecards
+    └── notification_service/         ← M13: transactional email notifications, round stage update emails
 ```
 
 (See each package's own README for its detailed internal file tree.)
@@ -48,18 +52,34 @@ python -m pytest -q shared/permissions
 
 pip install -e "services/migration_service[dev]"
 python -m pytest -q services/migration_service
-# -> 15 passed
+# -> 30 passed
 
 pip install -e "services/auth_service[dev]"
 python -m pytest -q services/auth_service
-# -> 28 passed
+# -> 32 passed
 
 pip install -e "services/tenant_service[dev]"
 python -m pytest -q services/tenant_service
-# -> 29 passed
+# -> 34 passed
+
+pip install -e "services/user_profile_service[dev]"
+python -m pytest -q services/user_profile_service
+# -> 21 passed
+
+pip install -e "services/job_service[dev]"
+python -m pytest -q services/job_service
+# -> 51 passed
+
+pip install -e "services/interview_service[dev]"
+python -m pytest -q services/interview_service
+# -> 78 passed
+
+pip install -e "services/notification_service[dev]"
+python -m pytest -q services/notification_service
+# -> 22 passed
 ```
 
-**All seven together: 116 passed.** No Postgres/Redis/Kafka required for
+**All eleven together: 312 passed.** No Postgres/Redis/Kafka required for
 tests — SQLite (including real temp-file SQLite standing in for tenant
 DBs), fakeredis, and mocked Kafka publish stand in throughout.
 
@@ -97,6 +117,10 @@ the plan" — see each package's README for the technical detail.
 | `auth-tokens` (M3/FIX-M2) | The encrypted-payload RS256 token system, INCLUDING that a fingerprint-mismatched token is rejected AND revoked, and can't be retried even with the correct fingerprint afterward |
 | `permissions` (FIX-M3) | The matrix's path-pattern matching (`{id}`, `/admin/*`), fail-closed default (unmapped route = denied), and that `"*"` correctly means "any authenticated caller regardless of role" (a bug I initially got wrong and caught via testing) |
 | `tenant_service` (M3/FIX-M3) | company_admin bootstrap, domain-validated invites, invite acceptance (incl. 410/409/428 status codes and the candidate-confirmation flow), tenant-scoped token issuance, and matrix-driven role enforcement — through the real FastAPI app |
+| `user_profile_service` (M4) | Candidate profile and resume management, user_resumes, user_applications_index, and transactional notification records via event consumers |
+| `job_service` (M5/B2/B2.1) | Job posting lifecycle, structured interview rounds schema & editing rules, candidate application review, atomic concurrency-safe advance/hire/reject transitions, candidate progress masking, and audit logging to process_logs |
+| `interview_service` (M8/M9/M11/B2) | Live interview scheduling linked to application current_round (1..N validation), websocket room gateway, code editor snapshot persistence, chat replay, and scorecard workflow |
+| `notification_service` (M13) | Transactional email dispatch for interview rounds stage progression and system events |
 
 ## Known Windows gotcha
 

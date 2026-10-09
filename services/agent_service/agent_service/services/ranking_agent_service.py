@@ -33,6 +33,14 @@ from ..graphs.ranking_graph import RankingGraphState, build_ranking_graph
 from ..guardrails import GuardrailService
 from ..schemas.agent_io_schemas import RankingResult
 from ..schemas.ranking_schemas import CandidateProfileInput, JobOpeningInput
+from ..tracing import build_runnable_config
+
+try:
+    from insynchire_llm.errors import LLMUnavailableError
+except ImportError:
+    class LLMUnavailableError(Exception):
+        pass
+
 
 PublishFn = Callable[[str, Any], Awaitable[None]]
 
@@ -68,8 +76,25 @@ class RankingAgentService:
         self._publish = publish
         self._graph = build_ranking_graph(guardrail_service=guardrail_service, narrative_llm_call=narrative_llm_call)
 
-    def _config_for(self, thread_id: str) -> dict:
-        return {"configurable": {"thread_id": thread_id}}
+    def _config_for(
+        self,
+        thread_id: str,
+        *,
+        tenant_id: uuid.UUID | str | None = None,
+        run_name: str | None = None,
+        tags: list[str] | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> dict:
+        default_tags = ["ranking_pipeline", "graph_2"]
+        if tags:
+            default_tags.extend(tags)
+        return build_runnable_config(
+            thread_id=thread_id,
+            run_name=run_name or "ranking_graph",
+            tags=default_tags,
+            metadata=metadata or {"thread_id": thread_id},
+            tenant_id=tenant_id,
+        )
 
     @staticmethod
     def _to_run_result(thread_id: str, state: dict, *, published: bool = False) -> RankingRunResult:
@@ -114,8 +139,30 @@ class RankingAgentService:
             "block_reason": None,
         }
 
-        result_state = await self._graph.ainvoke(initial_state, config=self._config_for(thread_id))
-        return self._to_run_result(thread_id, result_state)
+        config = self._config_for(
+            thread_id,
+            tenant_id=tenant_id,
+            run_name="ranking_graph:start",
+            tags=[f"job:{job_opening.job_id}"],
+            metadata={
+                "job_id": str(job_opening.job_id),
+                "tenant_id": str(tenant_id) if tenant_id else None,
+                "trace_id": trace_id,
+                "candidate_count": len(candidate_profiles),
+            },
+        )
+        try:
+            result_state = await self._graph.ainvoke(initial_state, config=config)
+            return self._to_run_result(thread_id, result_state)
+        except LLMUnavailableError as exc:
+            return RankingRunResult(
+                thread_id=thread_id,
+                blocked=True,
+                block_reason=f"LLM unavailable: {exc}",
+                awaiting_human_approval=False,
+                ranking_result=None,
+                published=False,
+            )
 
     async def resume_after_human_decision(
         self, *, thread_id: str, approved: bool, tenant_id: uuid.UUID | None = None, trace_id: str = "unset",
@@ -127,14 +174,35 @@ class RankingAgentService:
         the AI ranking itself shouldn't be treated as final for this
         job (a future milestone could re-trigger `start_ranking` here;
         out of scope for M6)."""
-        config = self._config_for(thread_id)
+        config = self._config_for(
+            thread_id,
+            tenant_id=tenant_id,
+            run_name="ranking_graph:resume_decision",
+            tags=["resume"],
+            metadata={
+                "thread_id": thread_id,
+                "tenant_id": str(tenant_id) if tenant_id else None,
+                "approved": approved,
+                "trace_id": trace_id,
+            },
+        )
 
         current_state = await self._graph.aget_state(config)
         if not current_state.values:
             raise RankingRunNotFoundError(thread_id)
 
         await self._graph.aupdate_state(config, {"human_approved": approved})
-        result_state = await self._graph.ainvoke(None, config=config)
+        try:
+            result_state = await self._graph.ainvoke(None, config=config)
+        except LLMUnavailableError as exc:
+            return RankingRunResult(
+                thread_id=thread_id,
+                blocked=True,
+                block_reason=f"LLM unavailable: {exc}",
+                awaiting_human_approval=False,
+                ranking_result=None,
+                published=False,
+            )
 
         published = False
         if approved and not result_state.get("blocked") and result_state.get("ranking_result") is not None:

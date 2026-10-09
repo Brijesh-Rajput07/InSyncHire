@@ -9,9 +9,9 @@ from .invite_schemas import (
     InviteUserResponse,
     Role,
 )
-from .tenant_select_schemas import SelectTenantRequest, SelectTenantResponse
+from .tenant_select_schemas import SelectTenantRequest, SelectTenantResponse, UserWorkspaceResponse
 
 __all__ = [
     "InviteUserRequest", "InviteUserResponse", "AcceptInviteRequest", "AcceptInviteResponse", "Role",
-    "SelectTenantRequest", "SelectTenantResponse",
+    "SelectTenantRequest", "SelectTenantResponse", "UserWorkspaceResponse",
 ]

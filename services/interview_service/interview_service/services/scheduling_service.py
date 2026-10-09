@@ -34,10 +34,11 @@ from datetime import datetime
 
 from insynchire_events import Topics
 from insynchire_events.schemas import InterviewScheduledEvent
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..crypto import RoomTokenCrypto
-from ..models import InterviewSession
+from ..models import InterviewSession, JobApplication, JobOpening
 from ..repositories import InterviewSessionRepository
 
 STAFF_VIEW_ALL_ROLES = {"company_admin", "recruiter"}
@@ -58,6 +59,10 @@ class InterviewAccessDeniedError(SchedulingError):
         super().__init__("You are not assigned to this interview session")
 
 
+class SchedulingRoundMismatchError(SchedulingError):
+    """Raised when round_number is out of bounds or does not match application current_round."""
+
+
 class SchedulingService:
     def __init__(self, *, publish, room_token_crypto: RoomTokenCrypto):
         self._publish = publish
@@ -76,7 +81,37 @@ class SchedulingService:
         observer_ids: list[uuid.UUID],
         scheduled_at: datetime,
         trace_id: str,
+        round_number: int | None = None,
     ) -> InterviewSession:
+        if round_number is not None:
+            job_res = await session.execute(
+                select(JobOpening).where(JobOpening.job_id == job_id, JobOpening.tenant_id == tenant_id)
+            )
+            job_row = job_res.scalar_one_or_none()
+            if not job_row:
+                raise SchedulingRoundMismatchError(f"Job {job_id} not found")
+
+            app_res = await session.execute(
+                select(JobApplication).where(
+                    JobApplication.application_id == application_id,
+                    JobApplication.tenant_id == tenant_id,
+                )
+            )
+            app_row = app_res.scalar_one_or_none()
+            if not app_row:
+                raise SchedulingRoundMismatchError(f"Application {application_id} not found")
+
+            total_rounds = len(job_row.interview_rounds or [])
+            if not (1 <= round_number <= total_rounds):
+                raise SchedulingRoundMismatchError(
+                    f"round_number must be between 1 and {total_rounds}, got {round_number}"
+                )
+
+            if round_number != app_row.current_round:
+                raise SchedulingRoundMismatchError(
+                    f"round_number {round_number} does not match application current_round {app_row.current_round}"
+                )
+
         plaintext_room_token = secrets.token_urlsafe(32)
         encrypted_room_token = self._room_token_crypto.encrypt(plaintext_room_token)
 
@@ -90,6 +125,7 @@ class SchedulingService:
             scheduled_at=scheduled_at,
             scheduled_by=scheduled_by,
             room_token=encrypted_room_token,
+            round_number=round_number,
         )
         await session.commit()
         await session.refresh(interview)

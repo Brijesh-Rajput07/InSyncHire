@@ -37,6 +37,7 @@ from ..graphs.interview_graph import (
 )
 from ..guardrails import GuardrailService
 from ..tools import CandidateQuestion
+from ..tracing import build_runnable_config
 
 
 class InterviewRunNotFoundError(Exception):
@@ -75,8 +76,25 @@ class InterviewAgentService:
             question_pool_provider=question_pool_provider,
         )
 
-    def _config_for(self, session_id: uuid.UUID | str) -> dict:
-        return {"configurable": {"thread_id": str(session_id)}}
+    def _config_for(
+        self,
+        session_id: uuid.UUID | str,
+        *,
+        tenant_id: uuid.UUID | str | None = None,
+        run_name: str | None = None,
+        tags: list[str] | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> dict:
+        default_tags = ["interview_pipeline", "graph_1"]
+        if tags:
+            default_tags.extend(tags)
+        return build_runnable_config(
+            thread_id=session_id,
+            run_name=run_name or "interview_graph",
+            tags=default_tags,
+            metadata=metadata or {"session_id": str(session_id)},
+            tenant_id=tenant_id,
+        )
 
     @staticmethod
     def _to_trigger_result(session_id: str, state: dict) -> InterviewTriggerResult:
@@ -112,7 +130,19 @@ class InterviewAgentService:
         existing state and layers this event's fields on top, so
         accumulated fields (`code_analysis_results`, `question_history`,
         `integrity_signals`, ...) are never lost between invocations."""
-        config = self._config_for(session_id)
+        config = self._config_for(
+            session_id,
+            tenant_id=tenant_id,
+            run_name=f"interview_graph:{trigger}",
+            tags=[f"phase:{phase}", f"trigger:{trigger}"],
+            metadata={
+                "session_id": str(session_id),
+                "tenant_id": str(tenant_id) if tenant_id else None,
+                "candidate_user_id": str(candidate_user_id) if candidate_user_id else None,
+                "phase": phase,
+                "trigger": str(trigger),
+            },
+        )
         existing = await self._graph.aget_state(config)
 
         if existing.values:
@@ -155,7 +185,15 @@ class InterviewAgentService:
         one that showed the interviewer the corresponding prompt.
         Raises `InterviewRunNotFoundError` if there's no paused (or any)
         state for this session_id at all."""
-        config = self._config_for(session_id)
+        config = self._config_for(
+            session_id,
+            run_name="interview_graph:resume_decision",
+            tags=["resume"],
+            metadata={
+                "session_id": str(session_id),
+                "decision": decision,
+            },
+        )
         current_state = await self._graph.aget_state(config)
         if not current_state.values:
             raise InterviewRunNotFoundError(str(session_id))

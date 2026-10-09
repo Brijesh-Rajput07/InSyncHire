@@ -4,18 +4,29 @@
 
 from .application_service import (
     AlreadyAppliedError,
+    ApplicationConflictError,
     ApplicationError,
     ApplicationNotFoundError,
     ApplicationNotInThisOrgError,
     ApplicationService,
+    FinalRoundReachedError,
     JobNotOpenError,
+    NotAtFinalRoundError,
+    TerminalApplicationError,
 )
-from .job_posting_service import JobNotFoundError, JobNotInThisOrgError, JobPostingError, JobPostingService
+from .job_posting_service import (
+    JobNotFoundError,
+    JobNotInThisOrgError,
+    JobPostingError,
+    JobPostingService,
+    JobRoundsEditConflictError,
+)
 from .public_board_service import PublicBoardService
 
 __all__ = [
-    "JobPostingService", "JobPostingError", "JobNotFoundError", "JobNotInThisOrgError",
+    "JobPostingService", "JobPostingError", "JobNotFoundError", "JobNotInThisOrgError", "JobRoundsEditConflictError",
     "ApplicationService", "ApplicationError", "JobNotOpenError", "AlreadyAppliedError",
-    "ApplicationNotFoundError", "ApplicationNotInThisOrgError",
+    "ApplicationNotFoundError", "ApplicationNotInThisOrgError", "ApplicationConflictError",
+    "TerminalApplicationError", "FinalRoundReachedError", "NotAtFinalRoundError",
     "PublicBoardService",
 ]

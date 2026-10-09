@@ -34,16 +34,6 @@ import re
 import uuid
 from typing import Any, Awaitable, Callable
 
-try:
-    from google import genai
-    from google.genai import errors, types
-    _HAS_GENAI = True
-except ImportError:  # pragma: no cover
-    genai = None  # type: ignore
-    errors = None  # type: ignore
-    types = None  # type: ignore
-    _HAS_GENAI = False
-
 from agent_service.guardrails import GuardrailService
 from agent_service.schemas.ranking_schemas import CandidateProfileInput, JobOpeningInput
 from agent_service.services.ranking_agent_service import (
@@ -52,6 +42,7 @@ from agent_service.services.ranking_agent_service import (
     RankingRunNotFoundError,
     RankingRunResult,
 )
+from insynchire_llm import LLMGateway, make_text_llm_call
 
 from .config import get_config
 from .models import JobApplication, JobOpening
@@ -62,96 +53,28 @@ PublishFn = Callable[[str, Any], Awaitable[None]]
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Narrative LLM Provider (Gemini with deterministic fallback)
+# Narrative LLM Provider via Central Groq Gateway (Task B3)
 # ─────────────────────────────────────────────────────────────────────
 
-def get_gemini_client(api_key: str | None = None) -> genai.Client | None:
-    """Returns a google.genai.Client if an API key is configured, else None."""
-    if not _HAS_GENAI:
-        return None
-    config = get_config()
-    key = api_key or config.gemini_api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-    if not key or key.strip().lower() in ("mock", "test", "none", ""):
-        return None
-    try:
-        return genai.Client(api_key=key.strip())
-    except Exception as exc:
-        logger.warning("Failed to initialize Google Gemini Client: %s", exc)
-        return None
+RANKING_NARRATIVE_SYSTEM_INSTRUCTION = (
+    "You are an objective hiring evaluation assistant at InSyncHire.\n"
+    "Write a concise 1-2 sentence evidence-based narrative explaining the candidate's match "
+    "against job requirements, citing specific matched technical skills and gaps.\n"
+    "Rules:\n"
+    "- Base evaluation strictly on technical evidence.\n"
+    "- Never mention candidate name, location, age, gender, nationality, or demographic attributes "
+    "(strict bias guardrail compliance).\n"
+    "- Return plain text only (no JSON, no markdown headings)."
+)
 
 
-def _synthesize_fallback_narrative(prompt: str) -> str:
-    """Generates an evidence-based, bias-free narrative citing matched skills.
+async def ranking_narrative_llm_call(prompt: str) -> str:
+    """Invokes central Groq gateway (profile: narrative) to generate candidate narrative."""
+    from .dependencies import get_llm_gateway
 
-    Complies with:
-    - Rule 2.2: Must reference at least one skill from job requirements if present.
-    - Rule 3.1: Strict bias guardrail (no demographic signals, name, age, gender, location).
-    """
-    req_match = re.search(r"Job requirements:\s*(.*)", prompt)
-    job_skills_str = req_match.group(1).strip() if req_match else ""
-    job_skills = [s.strip() for s in job_skills_str.split(",") if s.strip()]
-
-    matched_match = re.search(r"Candidate matched skills:\s*(.*)", prompt)
-    matched_str = matched_match.group(1).strip() if matched_match else ""
-    matched_skills = [s.strip() for s in matched_str.split(",") if s.strip()]
-
-    if matched_skills:
-        return (
-            f"Strong candidate match demonstrating proficiency in {', '.join(matched_skills)}. "
-            f"Demonstrated background aligns with the core requirements of the position."
-        )
-    elif job_skills:
-        return (
-            f"Candidate was evaluated against key requirements including {', '.join(job_skills[:2])}, "
-            f"though specific proficiency was not highlighted in the application profile."
-        )
-    return "Candidate profile reflects relevant technical background and foundation."
-
-
-async def gemini_ranking_narrative_llm_call(prompt: str) -> str:
-    """Invokes Gemini to generate candidate narrative, or falls back to clean synthesis."""
-    client = get_gemini_client()
-    if client is None:
-        return _synthesize_fallback_narrative(prompt)
-
-    config = get_config()
-    model = config.gemini_model or "gemini-2.5-flash"
-    timeout = config.llm_request_timeout_seconds
-
-    system_instruction = (
-        "You are an objective hiring evaluation assistant at InSyncHire.\n"
-        "Write a concise 1-2 sentence evidence-based narrative explaining the candidate's match "
-        "against job requirements, citing specific matched technical skills and gaps.\n"
-        "Rules:\n"
-        "- Base evaluation strictly on technical evidence.\n"
-        "- Never mention candidate name, location, age, gender, nationality, or demographic attributes "
-        "(strict bias guardrail compliance).\n"
-        "- Return plain text only (no JSON, no markdown headings)."
-    )
-
-    gen_config = types.GenerateContentConfig(
-        system_instruction=system_instruction,
-        response_mime_type="text/plain",
-        temperature=0.2,
-        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-    )
-
-    try:
-        response = await asyncio.wait_for(
-            client.aio.models.generate_content(
-                model=model,
-                contents=prompt,
-                config=gen_config,
-            ),
-            timeout=timeout,
-        )
-        text = getattr(response, "text", None)
-        if text and text.strip():
-            return text.strip()
-    except Exception as exc:
-        logger.warning("Gemini ranking narrative call failed, falling back to deterministic synthesis: %s", exc)
-
-    return _synthesize_fallback_narrative(prompt)
+    gw = get_llm_gateway()
+    call = make_text_llm_call(gw, "narrative", RANKING_NARRATIVE_SYSTEM_INSTRUCTION)
+    return await call(prompt)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -167,10 +90,17 @@ class RankingBridge:
         publish: PublishFn | None = None,
         guardrail_service: GuardrailService | None = None,
         narrative_llm_call: Callable[[str], Awaitable[str]] | None = None,
+        gateway: LLMGateway | None = None,
     ):
         self._publish = publish
         self._guardrail_service = guardrail_service or GuardrailService()
-        self._narrative_llm_call = narrative_llm_call or gemini_ranking_narrative_llm_call
+        if narrative_llm_call is not None:
+            self._narrative_llm_call = narrative_llm_call
+        elif gateway is not None:
+            self._narrative_llm_call = make_text_llm_call(gateway, "narrative", RANKING_NARRATIVE_SYSTEM_INSTRUCTION)
+        else:
+            self._narrative_llm_call = ranking_narrative_llm_call
+
         self._ranking_service = RankingAgentService(
             guardrail_service=self._guardrail_service,
             narrative_llm_call=self._narrative_llm_call,

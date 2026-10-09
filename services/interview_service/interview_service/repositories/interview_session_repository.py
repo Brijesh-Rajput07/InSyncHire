@@ -35,6 +35,7 @@ class InterviewSessionRepository:
         scheduled_at: datetime,
         scheduled_by: uuid.UUID,
         room_token: str | None,
+        round_number: int | None = None,
     ) -> InterviewSession:
         session_row = InterviewSession(
             session_id=uuid.uuid4(),
@@ -48,6 +49,7 @@ class InterviewSessionRepository:
             observer_ids=[str(o) for o in observer_ids],
             room_token=room_token,
             scheduled_by=scheduled_by,
+            round_number=round_number,
         )
         self._session.add(session_row)
         await self._session.flush()

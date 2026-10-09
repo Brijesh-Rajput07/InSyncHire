@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-label="InSyncHire Favicon">
+  <style>
+    :root {
+      --fav-ai: #8b5cf6;
+      --fav-primary: #0284c7;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --fav-ai: #a78bfa;
+        --fav-primary: #38bdf8;
+      }
+    }
+  </style>
+  <path d="M 11 25.5 C 7.5 25.5 5.5 23 5.5 19.5 L 5.5 15 C 5.5 12 7.5 10.5 10 10.5 C 12.5 10.5 14 12 14 15 L 14 18 C 14 20.5 16 22 18.5 22 L 22.5 22 C 25 22 26.5 20.5 26.5 18" stroke="var(--fav-ai)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 21 6.5 C 24.5 6.5 26.5 9 26.5 12.5 L 26.5 17 C 26.5 20 24.5 21.5 22 21.5 C 19.5 21.5 18 20 18 17 L 18 14 C 18 11.5 16 10 13.5 10 L 9.5 10 C 7 10 5.5 11.5 5.5 14" stroke="var(--fav-primary)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

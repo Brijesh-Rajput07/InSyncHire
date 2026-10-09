@@ -1,0 +1,30 @@
+/* Theme 5: High Contrast (Extreme contrast black & white, 7:1+ contrast, sharp thick borders, zero subtle grays) */
+[data-theme='high-contrast'] {
+  --surface-bg: #000000;
+  --surface-card: #000000;
+  --surface-elevated: #121212;
+  --surface-subtle: #1c1c1c;
+
+  --border: #ffffff;
+  --border-subtle: #e5e5e5;
+
+  --text-primary: #ffffff;
+  --text-secondary: #f0f0f0;
+  --text-muted: #cccccc;
+
+  --primary: #ffff00;
+  --primary-hover: #ffffff;
+  --primary-focus: #ffffff;
+  --primary-contrast: #000000;
+
+  --ai: #ff66ff;
+  --ai-glow: rgba(255, 102, 255, 0.4);
+
+  --success: #00ff66;
+  --warning: #ffcc00;
+  --danger: #ff3333;
+  --danger-contrast: #000000;
+
+  --focus-ring: #ffff00;
+  --shadow-color: transparent;
+}

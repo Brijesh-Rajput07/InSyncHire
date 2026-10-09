@@ -12,7 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..config import get_config
 from ..cookies import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME, clear_auth_cookies, set_auth_cookies
 from ..dependencies import get_global_session, get_login_service, get_token_service
-from ..schemas import LoginRequest, LoginResponse
+from ..models import GlobalUser
+from ..schemas import AuthMeResponse, LoginRequest, LoginResponse
 from ..services import AccountInactiveError, InvalidCredentialsError, TokenService, session_fingerprint
 from ..services.login_service import LoginService
 from ..services.token_service import (
@@ -110,3 +111,45 @@ async def logout(
 
     clear_auth_cookies(response, config)
     return {"message": "Logged out"}
+
+
+@router.get("/me", response_model=AuthMeResponse, status_code=status.HTTP_200_OK)
+async def me(
+    request: Request,
+    token_service: TokenService = Depends(get_token_service),
+    session: AsyncSession = Depends(get_global_session),
+):
+    """Returns the caller's verified global profile and active tenant
+    context when present (PROMPT_B1). Cookie-authenticated via
+    insynchire_access with full session fingerprint re-validation."""
+    access_token = request.cookies.get(ACCESS_COOKIE_NAME)
+    if not access_token:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
+
+    try:
+        payload = await token_service.decode_and_verify(
+            access_token, expected_type="access", current_fingerprint=_fingerprint(request)
+        )
+    except TokenExpiredError as exc:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Access token expired, please log in again") from exc
+    except TokenFingerprintMismatchError as exc:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session verification failed, please log in again") from exc
+    except TokenRevokedError as exc:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session has been revoked, please log in again") from exc
+    except (TokenInvalidError, TokenError) as exc:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid access token") from exc
+
+    user = await session.get(GlobalUser, payload.user_id)
+    if not user or not user.is_active:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "User not found or inactive")
+
+    return AuthMeResponse(
+        user_id=user.user_id,
+        email=user.email,
+        full_name=user.full_name,
+        account_type=user.account_type,
+        is_email_verified=user.is_email_verified,
+        tenant_id=payload.tenant_id,
+        org_id=payload.org_id,
+        role=payload.role,
+    )

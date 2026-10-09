@@ -53,6 +53,28 @@ class InterviewSession(TenantBase):
     recording_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
     scheduled_by: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    round_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class JobOpening(TenantBase):
+    """Read-only reference to `job_openings` in tenant DB for interview scheduling."""
+
+    __tablename__ = "job_openings"
+
+    job_id: Mapped[uuid.UUID] = mapped_column(GUID(), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False, index=True)
+    interview_rounds: Mapped[list[dict]] = mapped_column(JSON, nullable=False, default=list)
+
+
+class JobApplication(TenantBase):
+    """Read-only reference to `job_applications` in tenant DB for interview scheduling."""
+
+    __tablename__ = "job_applications"
+
+    application_id: Mapped[uuid.UUID] = mapped_column(GUID(), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False, index=True)
+    job_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False, index=True)
+    current_round: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
 class InterviewParticipant(TenantBase):
@@ -185,4 +207,4 @@ class ScorecardApproval(TenantBase):
     approved_by_user_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False)
     decision: Mapped[str] = mapped_column(String(30), nullable=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

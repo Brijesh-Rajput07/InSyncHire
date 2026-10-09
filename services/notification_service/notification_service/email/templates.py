@@ -29,9 +29,10 @@ def application_submitted_recruiter_alert(*, job_title: str) -> tuple[str, str]:
     return subject, body
 
 
-def candidate_advanced(*, job_title: str, new_stage: str) -> tuple[str, str]:
+def candidate_advanced(*, job_title: str, new_stage: str, round_name: str | None = None) -> tuple[str, str]:
+    stage_display = round_name or new_stage
     subject = f"Update on your application for {job_title}"
-    body = f"Good news -- your application for {job_title} has advanced to the next stage: {new_stage}."
+    body = f"Good news -- your application for {job_title} has advanced to the next stage: {stage_display}."
     return subject, body
 
 

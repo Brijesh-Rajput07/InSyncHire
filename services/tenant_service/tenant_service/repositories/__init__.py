@@ -7,6 +7,7 @@ from .global_user_repository import GlobalUserNotFoundError, GlobalUserRepositor
 from .invite_repository import InviteRepository
 from .membership_repository import MembershipAlreadyExistsError, MembershipRepository
 from .organization_repository import OrganizationRepository
+from .user_tenant_index_repository import UserTenantIndexRepository
 
 __all__ = [
     "GlobalTenantRepository", "TenantNotFoundError",
@@ -14,4 +15,5 @@ __all__ = [
     "OrganizationRepository",
     "MembershipRepository", "MembershipAlreadyExistsError",
     "InviteRepository",
+    "UserTenantIndexRepository",
 ]

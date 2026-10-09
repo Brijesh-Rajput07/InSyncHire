@@ -45,10 +45,12 @@ async def _seed_membership(tenant_resolver, tenant_id, *, user_id, role):
         await session.close()
 
 
-async def _seed_job_opening(tenant_resolver, tenant_id, *, job_id, title):
+async def _seed_job_opening(tenant_resolver, tenant_id, *, job_id, title, interview_rounds=None):
     session, _ = await tenant_resolver.get_session_for_tenant_id(tenant_id)
     try:
-        session.add(JobOpening(job_id=job_id, title=title))
+        session.add(
+            JobOpening(job_id=job_id, title=title, interview_rounds=interview_rounds or [])
+        )
         await session.commit()
     finally:
         await session.close()
@@ -159,6 +161,51 @@ def test_candidate_advanced_notifies_only_the_candidate():
         assert len(sender.sent) == 1
         assert sender.sent[0].to_address == "candidate@example.com"
         assert "Backend Engineer" in sender.sent[0].subject
+
+        await resolver.dispose_all()
+        await engine.dispose()
+
+    asyncio.run(_run())
+
+
+def test_candidate_advanced_uses_round_name_when_new_stage_is_round_n():
+    async def _run():
+        engine = build_global_test_engine()
+        async with engine.begin() as conn:
+            await conn.run_sync(GlobalBase.metadata.create_all)
+        session_factory = make_session_factory(engine)
+        crypto = build_test_crypto()
+
+        tenant = await seed_active_tenant(session_factory, crypto)
+        resolver = TenantResolver(global_session_factory=session_factory, crypto=crypto)
+        service, sender = _build_service(global_session_factory=session_factory, tenant_resolver=resolver)
+
+        candidate_id = uuid.uuid4()
+        await seed_global_user(session_factory, candidate_id, email="candidate@example.com")
+        job_id = uuid.uuid4()
+        rounds = [
+            {"round_number": 1, "name": "Technical Screening", "type": "SCREENING", "duration_minutes": 30},
+            {"round_number": 2, "name": "Live Coding Session", "type": "LIVE_CODING", "duration_minutes": 60},
+        ]
+        await _seed_job_opening(
+            resolver, tenant.tenant_id, job_id=job_id, title="Backend Engineer", interview_rounds=rounds
+        )
+
+        event = CandidateAdvancedEvent(
+            trace_id="t1",
+            tenant_id=tenant.tenant_id,
+            application_id=uuid.uuid4(),
+            job_id=job_id,
+            candidate_user_id=candidate_id,
+            new_stage="ROUND_2",
+            advanced_by=uuid.uuid4(),
+        )
+        await service.handle_candidate_advanced(event)
+
+        assert len(sender.sent) == 1
+        assert sender.sent[0].to_address == "candidate@example.com"
+        assert "Backend Engineer" in sender.sent[0].subject
+        assert "Live Coding Session" in sender.sent[0].body
 
         await resolver.dispose_all()
         await engine.dispose()

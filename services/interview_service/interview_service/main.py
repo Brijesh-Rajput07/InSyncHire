@@ -17,7 +17,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from .dependencies import _event_producer
+from .dependencies import _event_producer, _llm_gateway
 from .routes import interview_router, scorecard_router
 from .ws_gateway import router as ws_router
 
@@ -28,6 +28,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 async def lifespan(app: FastAPI):
     await _event_producer.start()
     yield
+    if _llm_gateway is not None:
+        await _llm_gateway.aclose()
     await _event_producer.stop()
 
 

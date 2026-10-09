@@ -23,7 +23,7 @@ from cryptography.fernet import Fernet
 from interview_service import auth_dependency
 from interview_service.dependencies import get_join_service, get_scheduling_service, get_tenant_resolver
 from interview_service.main import app
-from interview_service.models import GlobalBase
+from interview_service.models import GlobalBase, JobApplication, JobOpening
 from interview_service.repositories import GlobalUserRepository
 from interview_service.services import JoinService, SchedulingService
 from interview_service.tenant_db import TenantResolver
@@ -260,5 +260,119 @@ def test_health():
             r = await client.get("/health")
             assert r.status_code == 200
             assert r.json()["service"] == "interview_service"
+
+    asyncio.run(_run())
+
+
+def test_schedule_interview_round_mismatch_returns_409():
+    async def _run():
+        global_engine = build_global_test_engine()
+        async with global_engine.begin() as conn:
+            await conn.run_sync(GlobalBase.metadata.create_all)
+        global_session_factory = make_session_factory(global_engine)
+        crypto = build_test_crypto()
+        room_crypto = build_test_room_token_crypto()
+
+        tenant = await seed_active_tenant(global_session_factory, crypto, subdomain="acme-test", company_name="Acme Round")
+        resolver = TenantResolver(global_session_factory=global_session_factory, crypto=crypto)
+
+        redis = build_fake_redis()
+        token_service = _build_token_service(redis)
+        global_user_repo = GlobalUserRepository(global_session_factory)
+        auth_dependency.configure(token_service, global_user_repo)
+
+        publisher = FakePublisher()
+        app.dependency_overrides[get_tenant_resolver] = lambda: resolver
+        app.dependency_overrides[get_scheduling_service] = lambda: SchedulingService(
+            publish=publisher.publish, room_token_crypto=room_crypto
+        )
+
+        try:
+            recruiter_id = uuid.uuid4()
+            recruiter_tokens = await token_service.issue_token_pair(
+                user_id=recruiter_id, tenant_id=tenant.tenant_id, org_id=uuid.uuid4(), role="recruiter",
+                fingerprint=build_test_fingerprint(),
+            )
+
+            job_id = uuid.uuid4()
+            app_id = uuid.uuid4()
+            candidate_id = uuid.uuid4()
+            interviewer_id = uuid.uuid4()
+
+            tenant_session, _ = await resolver.get_session_for_tenant_id(tenant.tenant_id)
+            try:
+                rounds = [
+                    {"round_number": 1, "name": "Round One", "type": "SCREENING", "duration_minutes": 30},
+                    {"round_number": 2, "name": "Round Two", "type": "LIVE_CODING", "duration_minutes": 60},
+                ]
+                tenant_session.add(JobOpening(job_id=job_id, tenant_id=tenant.tenant_id, interview_rounds=rounds))
+                tenant_session.add(
+                    JobApplication(application_id=app_id, tenant_id=tenant.tenant_id, job_id=job_id, current_round=1)
+                )
+                await tenant_session.commit()
+            finally:
+                await tenant_session.close()
+
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(
+                transport=transport, base_url="http://test",
+                cookies={"insynchire_access": recruiter_tokens.access_token},
+            ) as client:
+                # 1. Round mismatch: request round 2 when application is at round 1 -> 409
+                r_mismatch = await client.post(
+                    "/interviews/schedule",
+                    json={
+                        "job_id": str(job_id), "application_id": str(app_id),
+                        "candidate_user_id": str(candidate_id),
+                        "interviewer_ids": [str(interviewer_id)],
+                        "scheduled_at": _future_time_iso(),
+                        "round_number": 2,
+                    },
+                )
+                assert r_mismatch.status_code == 409
+                assert "does not match application current_round" in r_mismatch.json()["detail"]
+
+                # 2. Correct round: round 1 -> 201
+                r_ok = await client.post(
+                    "/interviews/schedule",
+                    json={
+                        "job_id": str(job_id), "application_id": str(app_id),
+                        "candidate_user_id": str(candidate_id),
+                        "interviewer_ids": [str(interviewer_id)],
+                        "scheduled_at": _future_time_iso(),
+                        "round_number": 1,
+                    },
+                )
+                assert r_ok.status_code == 201
+                assert r_ok.json()["round_number"] == 1
+
+                # 3. Application at round 0 (review) -> scheduling round 1 returns 409
+                app0_id = uuid.uuid4()
+                tenant_session2, _ = await resolver.get_session_for_tenant_id(tenant.tenant_id)
+                try:
+                    tenant_session2.add(
+                        JobApplication(application_id=app0_id, tenant_id=tenant.tenant_id, job_id=job_id, current_round=0)
+                    )
+                    await tenant_session2.commit()
+                finally:
+                    await tenant_session2.close()
+
+                r_round0 = await client.post(
+                    "/interviews/schedule",
+                    json={
+                        "job_id": str(job_id), "application_id": str(app0_id),
+                        "candidate_user_id": str(candidate_id),
+                        "interviewer_ids": [str(interviewer_id)],
+                        "scheduled_at": _future_time_iso(),
+                        "round_number": 1,
+                    },
+                )
+                assert r_round0.status_code == 409
+                assert "does not match application current_round 0" in r_round0.json()["detail"]
+
+        finally:
+            app.dependency_overrides.clear()
+            await resolver.dispose_all()
+            await global_engine.dispose()
 
     asyncio.run(_run())

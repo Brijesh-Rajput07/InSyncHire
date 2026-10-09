@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import String
+from sqlalchemy import JSON, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from shared.db import GUID
@@ -27,7 +27,7 @@ class TenantUserMembership(TenantBase):
 
 
 class JobOpening(TenantBase):
-    """Minimal mirror -- only the `title` column this service actually
+    """Minimal mirror -- only the columns this service actually
     needs, same "minimal mirror" discipline used by every other
     service's read-only model (e.g. tenant_service's `GlobalUser`)."""
 
@@ -35,3 +35,4 @@ class JobOpening(TenantBase):
 
     job_id: Mapped[uuid.UUID] = mapped_column(GUID(), primary_key=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
+    interview_rounds: Mapped[list[dict]] = mapped_column(JSON, nullable=False, default=list)

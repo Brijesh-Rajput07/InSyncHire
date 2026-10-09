@@ -1,0 +1,30 @@
+/* Theme 6: Aurora (Deep cosmic indigo, glowing cyan/violet accents, ethereal glass layers) */
+[data-theme='aurora'] {
+  --surface-bg: #0a0b16;
+  --surface-card: #121426;
+  --surface-elevated: #1a1e38;
+  --surface-subtle: #222748;
+
+  --border: #6873a4;
+  --border-subtle: #4f5882;
+
+  --text-primary: #f0f3ff;
+  --text-secondary: #a8b4db;
+  --text-muted: #909ec9;
+
+  --primary: #38bdf8;
+  --primary-hover: #0ea5e9;
+  --primary-focus: rgba(56, 189, 248, 0.3);
+  --primary-contrast: #0a0b16;
+
+  --ai: #c084fc;
+  --ai-glow: rgba(192, 132, 252, 0.3);
+
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --danger-contrast: #0a0b16;
+
+  --focus-ring: #38bdf8;
+  --shadow-color: rgba(6, 7, 15, 0.6);
+}

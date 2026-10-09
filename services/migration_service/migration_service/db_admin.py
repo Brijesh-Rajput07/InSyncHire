@@ -76,6 +76,15 @@ def run_tenant_migration_suite(tenant_dsn_sync: str) -> str:
     from alembic import command
     from alembic.config import Config
     from alembic.script import ScriptDirectory
+    import psycopg2
+
+    # Alembic hardcodes VARCHAR(32) for version_num in DefaultImpl.version_table_impl.
+    # Pre-create or expand to VARCHAR(64) so revisions > 32 chars succeed.
+    raw_dsn = tenant_dsn_sync.replace("postgresql+psycopg2://", "postgresql://")
+    with psycopg2.connect(raw_dsn) as conn:
+        with conn.cursor() as cur:
+            cur.execute("CREATE TABLE IF NOT EXISTS alembic_version (version_num VARCHAR(64) NOT NULL PRIMARY KEY);")
+            cur.execute("ALTER TABLE alembic_version ALTER COLUMN version_num TYPE VARCHAR(64);")
 
     cfg = Config(str(_TENANT_ALEMBIC_INI))
     cfg.set_main_option("script_location", str(_TENANT_ALEMBIC_DIR))

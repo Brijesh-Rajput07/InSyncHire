@@ -27,7 +27,13 @@ from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..repositories import GlobalUserRepository, InviteRepository, MembershipRepository, OrganizationRepository
+from ..repositories import (
+    GlobalUserRepository,
+    InviteRepository,
+    MembershipRepository,
+    OrganizationRepository,
+    UserTenantIndexRepository,
+)
 
 
 def _hash_token(token: str) -> str:
@@ -87,13 +93,19 @@ class AcceptInviteResult:
 
 
 class InviteAcceptanceService:
-    def __init__(self, *, global_user_repository: GlobalUserRepository | None = None):
+    def __init__(
+        self,
+        *,
+        global_user_repository: GlobalUserRepository | None = None,
+        user_tenant_index_repository: UserTenantIndexRepository | None = None,
+    ):
         # Optional so existing call sites/tests that don't care about
         # the candidate-confirmation path (most of them -- it's an edge
         # case) don't need to construct one. If omitted, the
         # confirmation check is skipped entirely (treated as already
         # confirmed) -- routes that DO want it enforced must pass it.
         self._global_user_repository = global_user_repository
+        self._user_tenant_index_repository = user_tenant_index_repository
 
     async def accept(
         self,
@@ -133,6 +145,13 @@ class InviteAcceptanceService:
         )
         await invite_repo.mark_accepted(invite)
         await session.commit()
+
+        if self._user_tenant_index_repository is not None:
+            await self._user_tenant_index_repository.record_membership(
+                user_id=accepting_user_id,
+                tenant_id=invite.tenant_id,
+                role=invite.role,
+            )
 
         return AcceptInviteResult(
             membership_id=membership.membership_id,

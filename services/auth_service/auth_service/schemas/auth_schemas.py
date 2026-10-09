@@ -11,7 +11,7 @@ import uuid
 from auth_tokens import TokenPayload
 from pydantic import BaseModel, EmailStr, Field
 
-__all__ = ["LoginRequest", "LoginResponse", "TokenPayload"]
+__all__ = ["LoginRequest", "LoginResponse", "AuthMeResponse", "TokenPayload"]
 
 
 class LoginRequest(BaseModel):
@@ -24,3 +24,14 @@ class LoginResponse(BaseModel):
     email: EmailStr
     account_type: str
     message: str = "Logged in"
+
+
+class AuthMeResponse(BaseModel):
+    user_id: uuid.UUID
+    email: EmailStr
+    full_name: str
+    account_type: str
+    is_email_verified: bool
+    tenant_id: uuid.UUID | None = None
+    org_id: uuid.UUID | None = None
+    role: str | None = None

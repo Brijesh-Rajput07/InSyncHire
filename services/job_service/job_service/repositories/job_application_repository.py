@@ -7,7 +7,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import case, select
+from sqlalchemy import case, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import JobApplication
@@ -55,12 +55,103 @@ class JobApplicationRepository:
         cover_note: str | None,
     ) -> JobApplication:
         application = JobApplication(
-            application_id=uuid.uuid4(), tenant_id=tenant_id, job_id=job_id,
-            candidate_user_id=candidate_user_id, resume_id=resume_id, cover_note=cover_note, status="APPLIED",
+            application_id=uuid.uuid4(),
+            tenant_id=tenant_id,
+            job_id=job_id,
+            candidate_user_id=candidate_user_id,
+            resume_id=resume_id,
+            cover_note=cover_note,
+            status="APPLIED",
+            current_round=0,
+            rejected_at_round=None,
         )
         self._session.add(application)
         await self._session.flush()
         return application
+
+    async def advance(
+        self,
+        application: JobApplication,
+        *,
+        expected_round: int,
+        next_round: int,
+        reviewed_by: uuid.UUID,
+    ) -> bool:
+        now = datetime.now(timezone.utc)
+        stmt = (
+            update(JobApplication)
+            .where(
+                JobApplication.application_id == application.application_id,
+                JobApplication.current_round == expected_round,
+                JobApplication.status.not_in(["HIRED", "REJECTED"]),
+            )
+            .values(
+                current_round=next_round,
+                status="ADVANCED",
+                reviewed_by=reviewed_by,
+                reviewed_at=now,
+            )
+        )
+        res = await self._session.execute(stmt)
+        if res.rowcount == 0:
+            return False
+        await self._session.refresh(application)
+        return True
+
+    async def hire(
+        self,
+        application: JobApplication,
+        *,
+        expected_round: int,
+        reviewed_by: uuid.UUID,
+    ) -> bool:
+        now = datetime.now(timezone.utc)
+        stmt = (
+            update(JobApplication)
+            .where(
+                JobApplication.application_id == application.application_id,
+                JobApplication.current_round == expected_round,
+                JobApplication.status.not_in(["HIRED", "REJECTED"]),
+            )
+            .values(
+                status="HIRED",
+                reviewed_by=reviewed_by,
+                reviewed_at=now,
+            )
+        )
+        res = await self._session.execute(stmt)
+        if res.rowcount == 0:
+            return False
+        await self._session.refresh(application)
+        return True
+
+    async def reject(
+        self,
+        application: JobApplication,
+        *,
+        expected_round: int,
+        reviewed_by: uuid.UUID,
+    ) -> bool:
+        now = datetime.now(timezone.utc)
+        stmt = (
+            update(JobApplication)
+            .where(
+                JobApplication.application_id == application.application_id,
+                JobApplication.current_round == expected_round,
+                JobApplication.status.not_in(["HIRED", "REJECTED"]),
+            )
+            .values(
+                status="REJECTED",
+                rejected_at_round=expected_round,
+                reviewed_by=reviewed_by,
+                reviewed_at=now,
+            )
+        )
+        res = await self._session.execute(stmt)
+        if res.rowcount == 0:
+            return False
+        await self._session.refresh(application)
+        return True
 
     async def set_status(
         self, application: JobApplication, *, status: str, reviewed_by: uuid.UUID

@@ -2,7 +2,7 @@
 
 """
 Candidate application routes (`/jobs/{id}/apply`, `/jobs/{id}/my-application`)
-plus recruiter review routes (`/applications/{id}/advance|reject`).
+plus recruiter review routes (`/applications/{id}/advance|hire|reject`).
 
 Candidate routes need an `X-Tenant-Id` header: a candidate's token has
 no tenant context at all (Section 1 -- candidates are global, never
@@ -24,14 +24,23 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from ..auth_dependency import enforce_permission_matrix, get_current_candidate
 from ..dependencies import get_application_service, get_tenant_resolver
-from ..schemas import AdvanceOrRejectRequest, ApplicationResponse, SubmitApplicationRequest
+from ..schemas import (
+    AdvanceOrRejectRequest,
+    ApplicationResponse,
+    CandidateApplicationResponse,
+    SubmitApplicationRequest,
+)
 from ..services import (
     AlreadyAppliedError,
+    ApplicationConflictError,
     ApplicationError,
     ApplicationNotFoundError,
     ApplicationNotInThisOrgError,
     ApplicationService,
+    FinalRoundReachedError,
     JobNotOpenError,
+    NotAtFinalRoundError,
+    TerminalApplicationError,
 )
 from ..tenant_db import TenantNotActiveError, TenantNotFoundError, TenantResolver
 
@@ -58,9 +67,17 @@ def _require_tenant_id_header(request: Request) -> uuid.UUID:
 
 
 def _application_error_to_http(exc: Exception) -> HTTPException:
-    if isinstance(exc, JobNotOpenError):
-        return HTTPException(status.HTTP_409_CONFLICT, str(exc))
-    if isinstance(exc, AlreadyAppliedError):
+    if isinstance(
+        exc,
+        (
+            JobNotOpenError,
+            AlreadyAppliedError,
+            TerminalApplicationError,
+            FinalRoundReachedError,
+            NotAtFinalRoundError,
+            ApplicationConflictError,
+        ),
+    ):
         return HTTPException(status.HTTP_409_CONFLICT, str(exc))
     if isinstance(exc, (ApplicationNotFoundError, ApplicationNotInThisOrgError)):
         return HTTPException(status.HTTP_404_NOT_FOUND, str(exc))
@@ -85,8 +102,13 @@ async def apply_to_job(
     try:
         try:
             application = await service.submit_application(
-                session=session, tenant_id=tenant_id, job_id=job_id, candidate_user_id=identity.user_id,
-                resume_id=body.resume_id, cover_note=body.cover_note, trace_id=_trace_id(request),
+                session=session,
+                tenant_id=tenant_id,
+                job_id=job_id,
+                candidate_user_id=identity.user_id,
+                resume_id=body.resume_id,
+                cover_note=body.cover_note,
+                trace_id=_trace_id(request),
             )
         except ApplicationError as exc:
             raise _application_error_to_http(exc) from exc
@@ -95,7 +117,7 @@ async def apply_to_job(
         await session.close()
 
 
-@jobs_router.get("/{job_id}/my-application", response_model=ApplicationResponse)
+@jobs_router.get("/{job_id}/my-application", response_model=CandidateApplicationResponse)
 async def get_my_application(
     job_id: uuid.UUID,
     request: Request,
@@ -110,10 +132,24 @@ async def get_my_application(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such company") from exc
 
     try:
-        application = await service.get_my_application(session, job_id=job_id, candidate_user_id=identity.user_id)
-        if application is None:
+        result = await service.get_candidate_application_with_progress(
+            session, job_id=job_id, candidate_user_id=identity.user_id
+        )
+        if result is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "You have not applied to this job")
-        return ApplicationResponse.model_validate(application)
+        app, progress = result
+        return CandidateApplicationResponse(
+            application_id=app.application_id,
+            job_id=app.job_id,
+            candidate_user_id=app.candidate_user_id,
+            resume_id=app.resume_id,
+            cover_note=app.cover_note,
+            status=app.status,
+            current_round=app.current_round,
+            rejected_at_round=app.rejected_at_round,
+            applied_at=app.applied_at,
+            progress=progress,
+        )
     finally:
         await session.close()
 
@@ -130,8 +166,38 @@ async def advance_application(
     try:
         try:
             application = await service.advance(
-                session, application_id=application_id, org_id=identity.org_id, advanced_by=identity.user_id,
-                tenant_id=identity.tenant_id, trace_id=_trace_id(request),
+                session,
+                application_id=application_id,
+                org_id=identity.org_id,
+                advanced_by=identity.user_id,
+                tenant_id=identity.tenant_id,
+                trace_id=_trace_id(request),
+            )
+        except ApplicationError as exc:
+            raise _application_error_to_http(exc) from exc
+        return ApplicationResponse.model_validate(application)
+    finally:
+        await session.close()
+
+
+@applications_router.post("/{application_id}/hire", response_model=ApplicationResponse)
+async def hire_application(
+    application_id: uuid.UUID,
+    request: Request,
+    identity: TokenPayload = Depends(enforce_permission_matrix()),
+    service: ApplicationService = Depends(get_application_service),
+    tenant_resolver: TenantResolver = Depends(get_tenant_resolver),
+):
+    session, _ = await tenant_resolver.get_session_for_tenant_id(identity.tenant_id)
+    try:
+        try:
+            application = await service.hire(
+                session,
+                application_id=application_id,
+                org_id=identity.org_id,
+                hired_by=identity.user_id,
+                tenant_id=identity.tenant_id,
+                trace_id=_trace_id(request),
             )
         except ApplicationError as exc:
             raise _application_error_to_http(exc) from exc
@@ -153,8 +219,13 @@ async def reject_application(
     try:
         try:
             application = await service.reject(
-                session, application_id=application_id, org_id=identity.org_id, rejected_by=identity.user_id,
-                tenant_id=identity.tenant_id, reason=body.reason, trace_id=_trace_id(request),
+                session,
+                application_id=application_id,
+                org_id=identity.org_id,
+                rejected_by=identity.user_id,
+                tenant_id=identity.tenant_id,
+                reason=body.reason,
+                trace_id=_trace_id(request),
             )
         except ApplicationError as exc:
             raise _application_error_to_http(exc) from exc

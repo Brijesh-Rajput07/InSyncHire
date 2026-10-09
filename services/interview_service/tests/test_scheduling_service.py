@@ -6,10 +6,11 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from insynchire_events.topics import Topics
-from interview_service.models import TenantBase
+from interview_service.models import JobApplication, JobOpening, TenantBase
 from interview_service.services import (
     InterviewAccessDeniedError,
     InterviewNotFoundError,
+    SchedulingRoundMismatchError,
     SchedulingService,
 )
 from shared.db import make_engine, make_session_factory
@@ -233,6 +234,197 @@ def test_get_session_for_staff_cross_tenant_lookup_raises_not_found():
                     session, session_id=interview.session_id, tenant_id=other_tenant_id,
                     requester_user_id=uuid.uuid4(), requester_role="company_admin",
                 )
+
+        await engine.dispose()
+
+    asyncio.run(_run())
+
+
+def test_schedule_interview_with_valid_round_number_succeeds():
+    async def _run():
+        engine = _build_engine()
+        async with engine.begin() as conn:
+            await conn.run_sync(TenantBase.metadata.create_all)
+        session_factory = make_session_factory(engine)
+        publisher = FakePublisher()
+        service = SchedulingService(publish=publisher.publish, room_token_crypto=build_test_room_token_crypto())
+
+        tenant_id, scheduled_by = uuid.uuid4(), uuid.uuid4()
+        job_id, application_id, candidate_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        interviewer_id = uuid.uuid4()
+
+        rounds = [
+            {"round_number": 1, "name": "Screening", "type": "SCREENING", "duration_minutes": 30},
+            {"round_number": 2, "name": "Live Coding", "type": "LIVE_CODING", "duration_minutes": 60},
+        ]
+
+        async with session_factory() as session:
+            session.add(JobOpening(job_id=job_id, tenant_id=tenant_id, interview_rounds=rounds))
+            session.add(JobApplication(application_id=application_id, tenant_id=tenant_id, job_id=job_id, current_round=2))
+            await session.commit()
+
+        async with session_factory() as session:
+            interview = await service.schedule_interview(
+                session=session,
+                tenant_id=tenant_id,
+                scheduled_by=scheduled_by,
+                job_id=job_id,
+                application_id=application_id,
+                candidate_user_id=candidate_id,
+                interviewer_ids=[interviewer_id],
+                observer_ids=[],
+                scheduled_at=_future_time(),
+                trace_id="t1",
+                round_number=2,
+            )
+
+        assert interview.round_number == 2
+        await engine.dispose()
+
+    asyncio.run(_run())
+
+
+def test_schedule_interview_with_round_number_out_of_bounds_raises_error():
+    async def _run():
+        engine = _build_engine()
+        async with engine.begin() as conn:
+            await conn.run_sync(TenantBase.metadata.create_all)
+        session_factory = make_session_factory(engine)
+        publisher = FakePublisher()
+        service = SchedulingService(publish=publisher.publish, room_token_crypto=build_test_room_token_crypto())
+
+        tenant_id, scheduled_by = uuid.uuid4(), uuid.uuid4()
+        job_id, application_id, candidate_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        rounds = [{"round_number": 1, "name": "Screening", "type": "SCREENING", "duration_minutes": 30}]
+
+        async with session_factory() as session:
+            session.add(JobOpening(job_id=job_id, tenant_id=tenant_id, interview_rounds=rounds))
+            session.add(JobApplication(application_id=application_id, tenant_id=tenant_id, job_id=job_id, current_round=1))
+            await session.commit()
+
+        async with session_factory() as session:
+            with pytest.raises(SchedulingRoundMismatchError) as exc_info:
+                await service.schedule_interview(
+                    session=session,
+                    tenant_id=tenant_id,
+                    scheduled_by=scheduled_by,
+                    job_id=job_id,
+                    application_id=application_id,
+                    candidate_user_id=candidate_id,
+                    interviewer_ids=[uuid.uuid4()],
+                    observer_ids=[],
+                    scheduled_at=_future_time(),
+                    trace_id="t1",
+                    round_number=2,  # exceeds total_rounds (1)
+                )
+            assert "round_number must be between 1 and 1" in str(exc_info.value)
+
+        await engine.dispose()
+
+    asyncio.run(_run())
+
+
+def test_schedule_interview_with_round_mismatch_application_current_round():
+    async def _run():
+        engine = _build_engine()
+        async with engine.begin() as conn:
+            await conn.run_sync(TenantBase.metadata.create_all)
+        session_factory = make_session_factory(engine)
+        publisher = FakePublisher()
+        service = SchedulingService(publish=publisher.publish, room_token_crypto=build_test_room_token_crypto())
+
+        tenant_id, scheduled_by = uuid.uuid4(), uuid.uuid4()
+        job_id, application_id, candidate_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        rounds = [
+            {"round_number": 1, "name": "Screening", "type": "SCREENING", "duration_minutes": 30},
+            {"round_number": 2, "name": "Live Coding", "type": "LIVE_CODING", "duration_minutes": 60},
+        ]
+
+        async with session_factory() as session:
+            session.add(JobOpening(job_id=job_id, tenant_id=tenant_id, interview_rounds=rounds))
+            session.add(JobApplication(application_id=application_id, tenant_id=tenant_id, job_id=job_id, current_round=1))
+            await session.commit()
+
+        async with session_factory() as session:
+            with pytest.raises(SchedulingRoundMismatchError) as exc_info:
+                await service.schedule_interview(
+                    session=session,
+                    tenant_id=tenant_id,
+                    scheduled_by=scheduled_by,
+                    job_id=job_id,
+                    application_id=application_id,
+                    candidate_user_id=candidate_id,
+                    interviewer_ids=[uuid.uuid4()],
+                    observer_ids=[],
+                    scheduled_at=_future_time(),
+                    trace_id="t1",
+                    round_number=2,  # app is at current_round 1
+                )
+            assert "does not match application current_round" in str(exc_info.value)
+
+        await engine.dispose()
+
+    asyncio.run(_run())
+
+
+def test_schedule_interview_with_application_at_round_zero_fails():
+    """Explicitly verifies: round_number on schedule must equal current_round and be >= 1.
+    When application is at current_round 0 (application review), scheduling any round
+    (e.g. round_number=1 or round_number=0) must fail."""
+    async def _run():
+        engine = _build_engine()
+        async with engine.begin() as conn:
+            await conn.run_sync(TenantBase.metadata.create_all)
+        session_factory = make_session_factory(engine)
+        publisher = FakePublisher()
+        service = SchedulingService(publish=publisher.publish, room_token_crypto=build_test_room_token_crypto())
+
+        tenant_id, scheduled_by = uuid.uuid4(), uuid.uuid4()
+        job_id, application_id, candidate_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        rounds = [
+            {"round_number": 1, "name": "Screening", "type": "SCREENING", "duration_minutes": 30},
+            {"round_number": 2, "name": "Live Coding", "type": "LIVE_CODING", "duration_minutes": 60},
+        ]
+
+        async with session_factory() as session:
+            session.add(JobOpening(job_id=job_id, tenant_id=tenant_id, interview_rounds=rounds))
+            session.add(JobApplication(application_id=application_id, tenant_id=tenant_id, job_id=job_id, current_round=0))
+            await session.commit()
+
+        async with session_factory() as session:
+            # 1. Providing round_number=1 when application is at round 0 fails
+            with pytest.raises(SchedulingRoundMismatchError) as exc_info:
+                await service.schedule_interview(
+                    session=session,
+                    tenant_id=tenant_id,
+                    scheduled_by=scheduled_by,
+                    job_id=job_id,
+                    application_id=application_id,
+                    candidate_user_id=candidate_id,
+                    interviewer_ids=[uuid.uuid4()],
+                    observer_ids=[],
+                    scheduled_at=_future_time(),
+                    trace_id="t1",
+                    round_number=1,
+                )
+            assert "does not match application current_round 0" in str(exc_info.value)
+
+            # 2. Providing round_number=0 (< 1) fails out of bounds
+            with pytest.raises(SchedulingRoundMismatchError) as exc_info2:
+                await service.schedule_interview(
+                    session=session,
+                    tenant_id=tenant_id,
+                    scheduled_by=scheduled_by,
+                    job_id=job_id,
+                    application_id=application_id,
+                    candidate_user_id=candidate_id,
+                    interviewer_ids=[uuid.uuid4()],
+                    observer_ids=[],
+                    scheduled_at=_future_time(),
+                    trace_id="t1",
+                    round_number=0,
+                )
+            assert "round_number must be between 1 and 2" in str(exc_info2.value)
 
         await engine.dispose()
 

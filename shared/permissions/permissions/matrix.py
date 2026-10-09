@@ -96,12 +96,15 @@ _SECTION_4A_MATRIX: dict[str, str | list[str]] = {
 #     Section 4a at all (tenant selection wasn't designed yet).
 # ─────────────────────────────────────────────────────────────────────────
 _ADDITIONAL_ENTRIES: dict[str, str | list[str]] = {
+    "GET  /auth/me":                  "*",  # any authenticated identity, role irrelevant (PROMPT_B1)
+    "GET  /tenant/workspaces":        "*",  # any authenticated identity, lists their workspaces (PROMPT_B1)
     "POST /tenant/invites":           ["company_admin"],
     "POST /tenant/invites/accept":    "*",  # any authenticated user may attempt to accept an invite addressed to them
     "POST /tenant/select":            "*",  # any authenticated user may attempt to select a tenant they claim membership in
     "POST /jobs/{id}/ranking/decision": ["company_admin", "recruiter"],
     "POST /jobs/{id}/ranking/approve":  ["company_admin", "recruiter"],
     "POST /jobs/{id}/ranking/reject":   ["company_admin", "recruiter"],
+    "POST /applications/{id}/hire":     ["company_admin", "recruiter"],
 }
 
 PERMISSION_MATRIX: dict[str, str | list[str]] = {**_SECTION_4A_MATRIX, **_ADDITIONAL_ENTRIES}

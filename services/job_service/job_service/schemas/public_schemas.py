@@ -1,19 +1,21 @@
 # LOCATION: services/job_service/job_service/schemas/public_schemas.py
 
-"""Pydantic schema for the interim public job board -- see
-services/public_board_service.py's docstring for the "interim" caveat.
-Note `tenant_id` and `tenant_subdomain` are included in every listing:
-the candidate-facing apply/my-application routes need to know which
-tenant a job belongs to (candidates have no tenant context on their
-token), and this response is how they find out (see routes/application_routes.py's
-`X-Tenant-Id` header convention)."""
+"""Pydantic schema for the public job board (PROMPT_B2).
+Includes `interview_rounds` limited to {round_number, name, type, duration_minutes}."""
 
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class PublicInterviewRoundSchema(BaseModel):
+    round_number: int
+    name: str
+    type: str
+    duration_minutes: int
 
 
 class PublicJobResponse(BaseModel):
@@ -32,3 +34,4 @@ class PublicJobResponse(BaseModel):
     salary_max: int | None = None
     application_count: int
     created_at: datetime
+    interview_rounds: list[PublicInterviewRoundSchema] = Field(default_factory=list)

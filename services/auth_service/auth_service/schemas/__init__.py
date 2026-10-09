@@ -2,7 +2,7 @@
 
 """Pydantic request/response schemas for the Auth Service."""
 
-from .auth_schemas import LoginRequest, LoginResponse, TokenPayload
+from .auth_schemas import AuthMeResponse, LoginRequest, LoginResponse, TokenPayload
 from .signup_schemas import (
     CandidateSignupCompleteResponse,
     CandidateSignupInitiatedResponse,
@@ -15,7 +15,7 @@ from .signup_schemas import (
 )
 
 __all__ = [
-    "LoginRequest", "LoginResponse", "TokenPayload",
+    "LoginRequest", "LoginResponse", "AuthMeResponse", "TokenPayload",
     "CompanySignupRequest", "CompanySignupInitiatedResponse",
     "CompanySignupVerifyOTPRequest", "CompanySignupCompleteResponse",
     "CandidateSignupRequest", "CandidateSignupInitiatedResponse",

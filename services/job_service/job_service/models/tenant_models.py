@@ -41,6 +41,7 @@ class JobOpening(TenantBase):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     application_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    interview_rounds: Mapped[list[dict]] = mapped_column(JSON, nullable=False, default=list)
 
 
 class JobApplication(TenantBase):
@@ -54,9 +55,34 @@ class JobApplication(TenantBase):
     resume_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
     cover_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="APPLIED")
-    # status values: APPLIED | ADVANCED | REJECTED
+    # status values: APPLIED | ADVANCED | REJECTED | HIRED
+    current_round: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rejected_at_round: Mapped[int | None] = mapped_column(Integer, nullable=True)
     ai_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
     ai_rank_evidence: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     applied_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ProcessLog(TenantBase):
+    """Audit log for state transitions on entities (e.g. applications, jobs).
+
+    Created in tenant DB by migration 0003_agent_and_process_logs.
+    """
+
+    __tablename__ = "process_logs"
+
+    log_id: Mapped[uuid.UUID] = mapped_column(GUID(), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False, index=True)
+    entity_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    entity_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False)
+    stage: Mapped[str] = mapped_column(String(100), nullable=False)
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    action: Mapped[str] = mapped_column(String(100), nullable=False)
+    before_state: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    after_state: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    outcome: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    error_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    trace_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -13,6 +13,7 @@ services never take an arbitrary tenant_id either).
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from insynchire_events import Topics
 from insynchire_events.schemas import JobPostedEvent
@@ -36,6 +37,13 @@ class JobNotInThisOrgError(JobPostingError):
         super().__init__("This job does not belong to your organization")
 
 
+class JobRoundsEditConflictError(JobPostingError):
+    """Raised when an attempt to edit interview rounds violates the editing rules."""
+
+    def __init__(self, message: str):
+        super().__init__(message)
+
+
 class JobPostingService:
     def __init__(self, *, publish):
         self._publish = publish
@@ -50,8 +58,14 @@ class JobPostingService:
         create_data: dict,
         trace_id: str,
     ) -> JobOpening:
+        data = dict(create_data)
+        if "interview_rounds" in data and data["interview_rounds"] is not None:
+            data["interview_rounds"] = [
+                r.model_dump() if hasattr(r, "model_dump") else r
+                for r in data["interview_rounds"]
+            ]
         job = await JobOpeningRepository(session).create(
-            tenant_id=tenant_id, org_id=org_id, posted_by=posted_by, **create_data
+            tenant_id=tenant_id, org_id=org_id, posted_by=posted_by, **data
         )
         await session.commit()
         await session.refresh(job)
@@ -83,7 +97,33 @@ class JobPostingService:
         self, session: AsyncSession, *, job_id: uuid.UUID, org_id: uuid.UUID, update_data: dict
     ) -> JobOpening:
         job = await self._get_owned_job(session, job_id=job_id, org_id=org_id)
-        job = await JobOpeningRepository(session).update(job, update_data)
+        data = dict(update_data)
+        if "interview_rounds" in data and data["interview_rounds"] is not None:
+            new_rounds = [
+                r.model_dump() if hasattr(r, "model_dump") else r
+                for r in data["interview_rounds"]
+            ]
+            if job.application_count > 0:
+                old_rounds = job.interview_rounds or []
+                if len(new_rounds) < len(old_rounds):
+                    raise JobRoundsEditConflictError(
+                        "Cannot remove interview rounds once applications have been received."
+                    )
+                for i in range(len(old_rounds)):
+                    old_r = old_rounds[i]
+                    new_r = new_rounds[i]
+                    if new_r.get("round_number") != old_r.get("round_number"):
+                        raise JobRoundsEditConflictError(
+                            "Cannot reorder interview rounds once applications have been received."
+                        )
+                    if new_r.get("type") != old_r.get("type"):
+                        raise JobRoundsEditConflictError(
+                            f"Cannot change type of round {old_r.get('round_number')} "
+                            f"from {old_r.get('type')} to {new_r.get('type')} once applications have been received."
+                        )
+            data["interview_rounds"] = new_rounds
+
+        job = await JobOpeningRepository(session).update(job, data)
         await session.commit()
         await session.refresh(job)
         return job

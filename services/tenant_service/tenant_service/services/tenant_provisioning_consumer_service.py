@@ -19,16 +19,23 @@ import logging
 
 from insynchire_events.schemas import TenantCreatedEvent
 
-from ..repositories import MembershipRepository, OrganizationRepository
+from ..repositories import MembershipRepository, OrganizationRepository, UserTenantIndexRepository
 from ..tenant_db import TenantResolver
 
 logger = logging.getLogger("tenant_service.provisioning_consumer")
 
 
 class TenantProvisioningConsumerService:
-    def __init__(self, *, tenant_resolver: TenantResolver, global_tenant_repository):
+    def __init__(
+        self,
+        *,
+        tenant_resolver: TenantResolver,
+        global_tenant_repository,
+        user_tenant_index_repository: UserTenantIndexRepository | None = None,
+    ):
         self._tenant_resolver = tenant_resolver
         self._global_tenant_repository = global_tenant_repository
+        self._user_tenant_index_repository = user_tenant_index_repository
 
     async def handle_tenant_created(self, event: TenantCreatedEvent) -> None:
         # Need the tenant's created_by_user_id, which isn't on
@@ -55,3 +62,10 @@ class TenantProvisioningConsumerService:
             )
         finally:
             await session.close()
+
+        if self._user_tenant_index_repository is not None:
+            await self._user_tenant_index_repository.record_membership(
+                user_id=tenant.created_by_user_id,
+                tenant_id=event.tenant_id,
+                role="company_admin",
+            )

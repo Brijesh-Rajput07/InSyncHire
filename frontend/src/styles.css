@@ -1,0 +1,179 @@
+/* Fontsource self-hosted fonts */
+@import '@fontsource/newsreader/400.css';
+@import '@fontsource/newsreader/500.css';
+@import '@fontsource/newsreader/600.css';
+@import '@fontsource/newsreader/400-italic.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/newsreader-latin-400-italic.woff2') format('woff2');
+}
+
+/* Size-adjusted fallback fonts to avoid layout shift (CLS) */
+@font-face {
+  font-family: 'Newsreader-Fallback';
+  src: local('Times New Roman'), local('Georgia');
+  ascent-override: 90%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+  size-adjust: 105%;
+}
+
+@font-face {
+  font-family: 'Inter-Fallback';
+  src: local('Arial'), local('Helvetica');
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+  size-adjust: 102%;
+}
+
+/* Design system tokens, themes, and motion */
+@import './styles/tokens.css';
+@import './styles/themes/light.css';
+@import './styles/themes/dark.css';
+@import './styles/themes/midnight.css';
+@import './styles/themes/warm-paper.css';
+@import './styles/themes/high-contrast.css';
+@import './styles/themes/aurora.css';
+@import './styles/motion.css';
+
+/* Tailwind utilities */
+@import 'tailwindcss';
+
+/* Base reset & typography foundations */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans);
+  background-color: var(--surface-bg);
+  color: var(--text-primary);
+  font-size: 16px;
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--surface-bg);
+  color: var(--text-primary);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+/* Editorial Serif Headings (Concept 1: Modern Digital Editorial) */
+h1,
+h2,
+h3,
+h4,
+.font-serif-heading {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+code,
+kbd,
+samp,
+pre,
+.font-mono-code {
+  font-family: var(--font-mono);
+  font-feature-settings:
+    'calt' 1,
+    'liga' 1;
+}
+
+/* Safe-area insets for mobile navigation and control bars */
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Touch targets: 44x44px minimum on touch devices */
+@media (pointer: coarse) {
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role='button'] {
+    min-height: 44px;
+  }
+}
+
+/* Semantic utility helpers referencing CSS custom properties */
+.bg-surface {
+  background-color: var(--surface-bg);
+}
+.bg-card {
+  background-color: var(--surface-card);
+}
+.bg-elevated {
+  background-color: var(--surface-elevated);
+}
+.bg-subtle {
+  background-color: var(--surface-subtle);
+}
+
+.border-theme {
+  border-color: var(--border);
+}
+.border-subtle-theme {
+  border-color: var(--border-subtle);
+}
+
+.text-primary-theme {
+  color: var(--text-primary);
+}
+.text-secondary-theme {
+  color: var(--text-secondary);
+}
+.text-muted-theme {
+  color: var(--text-muted);
+}
+
+.text-ai {
+  color: var(--ai);
+}
+.border-ai {
+  border-color: var(--ai);
+}
+.bg-ai-glow {
+  background-color: var(--ai-glow);
+}
+
+/* Touch Targets per Mandate 1 & Item F: >= 44x44 under coarse pointer */
+@media (pointer: coarse) {
+  button,
+  input:not([type='hidden']),
+  select,
+  textarea,
+  [role='button'],
+  [role='checkbox'],
+  [role='switch'] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+}

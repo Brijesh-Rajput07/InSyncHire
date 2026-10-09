@@ -8,10 +8,12 @@ from .scheduling_service import (
     InterviewAccessDeniedError,
     InterviewNotFoundError,
     SchedulingError,
+    SchedulingRoundMismatchError,
     SchedulingService,
 )
 
 __all__ = [
     "SchedulingService", "SchedulingError", "InterviewNotFoundError", "InterviewAccessDeniedError",
+    "SchedulingRoundMismatchError",
     "JoinService", "JoinError", "JoinResult", "JoinInterviewNotFoundError", "NotAParticipantError",
 ]

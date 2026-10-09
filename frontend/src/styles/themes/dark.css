@@ -1,0 +1,31 @@
+/* Theme 2: Dark (Default - Deep slate/graphite, soft cool-white text, crisp cobalt accents) */
+:root:not([data-theme]),
+[data-theme='dark'] {
+  --surface-bg: #0f1115;
+  --surface-card: #161920;
+  --surface-elevated: #1e222b;
+  --surface-subtle: #262b36;
+
+  --border: #64748b;
+  --border-subtle: #475569;
+
+  --text-primary: #f3f4f6;
+  --text-secondary: #b5bcc9;
+  --text-muted: #9ca3af;
+
+  --primary: #4f9cf9;
+  --primary-hover: #3b82f6;
+  --primary-focus: rgba(79, 156, 249, 0.3);
+  --primary-contrast: #0a0f1d;
+
+  --ai: #c084fc;
+  --ai-glow: rgba(192, 132, 252, 0.2);
+
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --danger-contrast: #0a0f1d;
+
+  --focus-ring: #60a5fa;
+  --shadow-color: rgba(0, 0, 0, 0.5);
+}

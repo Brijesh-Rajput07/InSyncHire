@@ -53,9 +53,14 @@ class ReportingConsumer:
                 raise
 
     async def _record_audit_trail(self, session: AsyncSession, topic: str, event: BaseEvent) -> None:
+        event_id = getattr(event, "event_id", None)
+        if event_id is not None:
+            res = await session.execute(select(AuditTrail).where(AuditTrail.event_id == event_id))
+            if res.scalar_one_or_none() is not None:
+                return
         payload = event.model_dump(mode="json") if hasattr(event, "model_dump") else {}
         audit = AuditTrail(
-            event_id=event.event_id if hasattr(event, "event_id") else uuid.uuid4(),
+            event_id=event_id or uuid.uuid4(),
             event_type=topic,
             source_service=payload.get("source_service") or payload.get("service_name"),
             actor_user_id=payload.get("user_id") or payload.get("posted_by") or payload.get("candidate_user_id"),

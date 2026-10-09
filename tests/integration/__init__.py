@@ -1,0 +1,1 @@
+# InSyncHire integration tests

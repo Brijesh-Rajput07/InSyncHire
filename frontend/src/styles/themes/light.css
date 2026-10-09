@@ -1,0 +1,30 @@
+/* Theme 1: Light (Crisp paper white, deep charcoal ink, restrained neutral borders) */
+[data-theme='light'] {
+  --surface-bg: #fcfcfb;
+  --surface-card: #ffffff;
+  --surface-elevated: #f4f4f2;
+  --surface-subtle: #eaeae6;
+
+  --border: #767676;
+  --border-subtle: #8c8c8c;
+
+  --text-primary: #181816;
+  --text-secondary: #454540;
+  --text-muted: #5c5c56;
+
+  --primary: #1e3a5f;
+  --primary-hover: #152943;
+  --primary-focus: rgba(30, 58, 95, 0.25);
+  --primary-contrast: #ffffff;
+
+  --ai: #5b21b6;
+  --ai-glow: rgba(91, 33, 182, 0.15);
+
+  --success: #14532d;
+  --warning: #854d0e;
+  --danger: #991b1b;
+  --danger-contrast: #ffffff;
+
+  --focus-ring: #1e3a5f;
+  --shadow-color: rgba(24, 24, 22, 0.08);
+}

@@ -99,6 +99,17 @@ class NotificationDispatchService:
         finally:
             await session.close()
 
+    async def _get_round_name(self, tenant_id: uuid.UUID, job_id: uuid.UUID, round_number: int) -> str | None:
+        try:
+            session, _ = await self._tenant_resolver.get_session_for_tenant_id(tenant_id)
+        except (TenantNotFoundError, TenantNotActiveError) as exc:
+            logger.warning("could not resolve round name for tenant_id=%s job_id=%s: %s", tenant_id, job_id, exc)
+            return None
+        try:
+            return await JobOpeningRepository(session).get_round_name(job_id, round_number)
+        finally:
+            await session.close()
+
     # ── user.invited ─────────────────────────────────────────────────
     async def handle_user_invited(self, event: UserInvitedEvent) -> None:
         try:
@@ -120,7 +131,16 @@ class NotificationDispatchService:
     # ── candidate.advanced ──────────────────────────────────────────
     async def handle_candidate_advanced(self, event: CandidateAdvancedEvent) -> None:
         job_title = await self._get_job_title(event.tenant_id, event.job_id) or "your application"
-        subject, body = templates.candidate_advanced(job_title=job_title, new_stage=event.new_stage)
+        round_name = None
+        if event.new_stage and event.new_stage.startswith("ROUND_"):
+            try:
+                round_num = int(event.new_stage.split("_", 1)[1])
+                round_name = await self._get_round_name(event.tenant_id, event.job_id, round_num)
+            except (ValueError, IndexError):
+                pass
+        subject, body = templates.candidate_advanced(
+            job_title=job_title, new_stage=event.new_stage, round_name=round_name
+        )
         email = await self._resolve_user_email(event.candidate_user_id)
         await self._send(email, subject, body)
 

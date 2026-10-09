@@ -4,6 +4,6 @@
 
 from .base import GlobalBase, TenantBase
 from .global_models import GlobalUser, Tenant
-from .tenant_models import JobApplication, JobOpening
+from .tenant_models import JobApplication, JobOpening, ProcessLog
 
-__all__ = ["GlobalBase", "TenantBase", "Tenant", "GlobalUser", "JobOpening", "JobApplication"]
+__all__ = ["GlobalBase", "TenantBase", "Tenant", "GlobalUser", "JobOpening", "JobApplication", "ProcessLog"]

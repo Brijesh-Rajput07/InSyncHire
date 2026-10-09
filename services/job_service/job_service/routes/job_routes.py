@@ -35,6 +35,7 @@ from ..services import (
     JobNotInThisOrgError,
     JobPostingError,
     JobPostingService,
+    JobRoundsEditConflictError,
 )
 from ..tenant_db import TenantResolver
 
@@ -46,6 +47,8 @@ def _trace_id(request: Request) -> str:
 
 
 def _job_error_to_http(exc: Exception) -> HTTPException:
+    if isinstance(exc, JobRoundsEditConflictError):
+        return HTTPException(status.HTTP_409_CONFLICT, str(exc))
     if isinstance(exc, (JobNotFoundError, ApplicationNotInThisOrgError)):
         return HTTPException(status.HTTP_404_NOT_FOUND, str(exc))
     if isinstance(exc, JobNotInThisOrgError):

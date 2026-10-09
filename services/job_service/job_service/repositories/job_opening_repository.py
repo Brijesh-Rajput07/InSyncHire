@@ -48,11 +48,32 @@ class JobOpeningRepository:
         salary_min: int | None,
         salary_max: int | None,
         posted_by: uuid.UUID,
+        interview_rounds: list[dict] | None = None,
     ) -> JobOpening:
+        if not interview_rounds:
+            interview_rounds = [
+                {
+                    "round_number": 1,
+                    "name": "Interview",
+                    "type": "CUSTOM",
+                    "duration_minutes": 60,
+                }
+            ]
         job = JobOpening(
-            job_id=uuid.uuid4(), tenant_id=tenant_id, org_id=org_id, title=title, description=description,
-            requirements=requirements, skills_tags=skills_tags, experience_level=experience_level,
-            location=location, salary_min=salary_min, salary_max=salary_max, posted_by=posted_by, status="OPEN",
+            job_id=uuid.uuid4(),
+            tenant_id=tenant_id,
+            org_id=org_id,
+            title=title,
+            description=description,
+            requirements=requirements,
+            skills_tags=skills_tags,
+            experience_level=experience_level,
+            location=location,
+            salary_min=salary_min,
+            salary_max=salary_max,
+            posted_by=posted_by,
+            status="OPEN",
+            interview_rounds=interview_rounds,
         )
         self._session.add(job)
         await self._session.flush()

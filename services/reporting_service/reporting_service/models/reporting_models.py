@@ -76,6 +76,7 @@ class JobStats(ReportingBase):
     salary_max: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="OPEN", index=True)
     application_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    interview_rounds: Mapped[list[dict]] = mapped_column(JSON, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(

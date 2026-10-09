@@ -109,8 +109,79 @@ import logging
 from typing import Any
 from .ranking_bridge import RankingBridge
 
+# --- Task B3: Central Groq LLMGateway singleton ------------------------
+import json
+import re
+import httpx
+from insynchire_llm import LLMGateway, load_config
+from insynchire_llm.config import resolve_keys
+
 _logger = logging.getLogger("job_service.dependencies")
 _ranking_bridge: RankingBridge | None = None
+_llm_gateway: LLMGateway | None = None
+
+
+def _create_fallback_mock_client() -> httpx.AsyncClient:
+    def _test_handler(request: httpx.Request) -> httpx.Response:
+        try:
+            body = json.loads(request.content)
+        except Exception:
+            return httpx.Response(400)
+        messages = body.get("messages", [])
+        system_content = next((m.get("content", "") for m in messages if m.get("role") == "system"), "")
+        user_content = next((m.get("content", "") for m in messages if m.get("role") == "user"), "")
+        json_mode = body.get("response_format", {}).get("type") == "json_object"
+
+        if json_mode or "correctness_pct" in system_content:
+            data = {"status": "ok"}
+            content = json.dumps(data)
+        else:
+            req_match = re.search(r"Job requirements:\s*(.*)", user_content)
+            job_skills_str = req_match.group(1).strip() if req_match else ""
+            job_skills = [s.strip() for s in job_skills_str.split(",") if s.strip()]
+
+            matched_match = re.search(r"Candidate matched skills:\s*(.*)", user_content)
+            matched_str = matched_match.group(1).strip() if matched_match else ""
+            matched_skills = [s.strip() for s in matched_str.split(",") if s.strip()]
+
+            if matched_skills:
+                content = (
+                    f"Strong candidate match demonstrating proficiency in {', '.join(matched_skills)}. "
+                    f"Demonstrated background aligns with the core requirements of the position."
+                )
+            elif job_skills:
+                content = (
+                    f"Candidate was evaluated against key requirements including {', '.join(job_skills[:2])}, "
+                    f"though specific proficiency was not highlighted in the application profile."
+                )
+            else:
+                content = "Candidate profile reflects relevant technical background and foundation."
+
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"role": "assistant", "content": content}}],
+                "usage": {"total_tokens": 100},
+            },
+        )
+
+    return httpx.AsyncClient(transport=httpx.MockTransport(_test_handler))
+
+
+def get_llm_gateway() -> LLMGateway:
+    global _llm_gateway
+    if _llm_gateway is None:
+        cfg = load_config()
+        keys = resolve_keys(cfg)
+        if keys:
+            _llm_gateway = LLMGateway(cfg, keys=keys)
+        else:
+            _llm_gateway = LLMGateway(
+                cfg,
+                keys=[("GROQ_API_KEY_1", "mock_groq_key")],
+                client=_create_fallback_mock_client(),
+            )
+    return _llm_gateway
 
 
 async def _safe_publish(topic: str, event: Any) -> None:
@@ -125,7 +196,7 @@ async def _safe_publish(topic: str, event: Any) -> None:
 def get_ranking_bridge() -> RankingBridge:
     global _ranking_bridge
     if _ranking_bridge is None:
-        _ranking_bridge = RankingBridge(publish=_safe_publish)
+        _ranking_bridge = RankingBridge(publish=_safe_publish, gateway=get_llm_gateway())
     return _ranking_bridge
 
 

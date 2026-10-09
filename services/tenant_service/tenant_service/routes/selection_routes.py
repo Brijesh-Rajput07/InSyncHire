@@ -10,8 +10,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from ..auth_dependency import enforce_permission_matrix
 from ..config import get_config
 from ..cookies import set_auth_cookies
-from ..dependencies import get_tenant_selection_service
-from ..schemas import SelectTenantRequest, SelectTenantResponse
+from ..dependencies import get_tenant_selection_service, get_user_tenant_index_repository
+from ..repositories import UserTenantIndexRepository
+from ..schemas import SelectTenantRequest, SelectTenantResponse, UserWorkspaceResponse
 from ..services import MembershipInactiveError, NoMembershipError, TenantSelectionService
 from ..tenant_db import TenantNotActiveError, TenantNotFoundError
 
@@ -48,3 +49,14 @@ async def select_tenant(
 
     set_auth_cookies(response, result.tokens, get_config())
     return SelectTenantResponse(tenant_id=result.tenant_id, org_id=result.org_id, role=result.role)
+
+
+@router.get("/workspaces", response_model=list[UserWorkspaceResponse], status_code=status.HTTP_200_OK)
+async def list_workspaces(
+    identity: TokenPayload = Depends(enforce_permission_matrix()),
+    repo: UserTenantIndexRepository = Depends(get_user_tenant_index_repository),
+):
+    """Lists every tenant the caller belongs to (tenant_id, subdomain,
+    company_name, role, status) via the insynchire_global user_tenant_index (PROMPT_B1)."""
+    workspaces = await repo.list_workspaces_for_user(identity.user_id)
+    return [UserWorkspaceResponse(**ws) for ws in workspaces]

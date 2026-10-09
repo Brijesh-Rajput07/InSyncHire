@@ -16,7 +16,7 @@ dependencies = [
     "pydantic[email]>=2.6",
     "insynchire-agent-service",
     "insynchire-reporting-service",
-    "google-genai>=0.1.0",
+    "insynchire-llm",
 ]
 
 [project.optional-dependencies]

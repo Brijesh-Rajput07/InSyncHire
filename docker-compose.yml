@@ -1,0 +1,443 @@
+# =============================================================================
+# InSyncHire — Master Local Development Docker Compose (Phase 19 / Task Q)
+# =============================================================================
+# ARCHITECTURAL DECISION DOCUMENTATION: Agent Service (services/agent_service)
+# Per PROJECT_PLAN.md Section 13.2 & Section 2, Agent Service has NO standalone
+# HTTP surface or container by explicit architectural design. It is an internal
+# Python package directly imported in-process:
+#   1. By Interview Service (Graph 1 interview pipeline via agent_bridge.py)
+#   2. By Job Service (Graph 2 AI ranking agent via ranking_bridge.py)
+# Running an artificial HTTP container for Agent Service would violate Section
+# 13.2's design. The agent_service package is built into the container images
+# and executed in-process within interview_service and job_service.
+# =============================================================================
+
+networks:
+  insynchire-net:
+    name: insynchire-net
+    driver: bridge
+
+volumes:
+  global_pgdata:
+  tenants_pgdata:
+  reporting_pgdata:
+  users_pgdata:
+  redis_data:
+  redpanda_data:
+
+x-app-env: &app-env
+  PYTHONUNBUFFERED: "1"
+  # 4 Database DSNs (internal container network)
+  GLOBAL_DB_DSN: "postgresql+asyncpg://postgres:postgres@postgres-global:5432/insynchire_global"
+  GLOBAL_DB_DSN_SYNC: "postgresql://postgres:postgres@postgres-global:5432/insynchire_global"
+  USERS_DB_DSN: "postgresql+asyncpg://postgres:postgres@postgres-users:5432/users_db"
+  USERS_DB_DSN_SYNC: "postgresql://postgres:postgres@postgres-users:5432/users_db"
+  REPORTING_DB_DSN: "postgresql+asyncpg://postgres:postgres@postgres-reporting:5432/reporting_db"
+  POSTGRES_ADMIN_DSN: "postgresql://postgres:postgres@postgres-tenants:5432/postgres"
+  TENANT_DSN_TEMPLATE: "postgresql+asyncpg://postgres:postgres@postgres-tenants:5432/{db_name}"
+  TENANT_DSN_TEMPLATE_SYNC: "postgresql+psycopg2://postgres:postgres@postgres-tenants:5432/{db_name}"
+
+  # Message Bus & Cache
+  REDIS_URL: "redis://redis:6379/0"
+  KAFKA_BOOTSTRAP_SERVERS: "redpanda:9092"
+
+  # Shared Encryption & JWT Keys
+  TOKEN_PAYLOAD_ENCRYPTION_KEY: "LwCruCMlURmmZSGo0dEf3ycDaMCTe73qN2-VSHryWNc="
+  CONNECTION_STRING_ENCRYPTION_KEY: "4qkfaIU0qCGwcqOXaYn40XEPJXyAVY6uL43Uczj9QLs="
+  ROOM_TOKEN_ENCRYPTION_KEY: "Yt7cN2sQmX0kLdRz8pWfA1uHjV5eBiT4oGnMqCsUzE8="
+  JWT_PRIVATE_KEY_PATH: "/app/keys/jwt_private.pem"
+  JWT_PUBLIC_KEY_PATH: "/app/keys/jwt_public.pem"
+
+  # Local Dev Flags
+  COOKIE_SECURE: "false"
+  OTP_DEBUG_LOG_ENABLED: "true"
+  INVITE_DEBUG_LOG_ENABLED: "true"
+  EMAIL_PROVIDER: "console"
+
+  # LangSmith Observability Placeholder
+  LANGCHAIN_TRACING_V2: "true"
+  LANGCHAIN_ENDPOINT: "https://api.smith.langchain.com"
+  LANGCHAIN_API_KEY: "${LANGCHAIN_API_KEY:-}"
+  LANGCHAIN_PROJECT: "${LANGCHAIN_PROJECT:-insynchire-local}"
+
+x-app-volumes: &app-volumes
+  - ./shared:/app/shared
+  - ./services:/app/services
+  - ./scripts:/app/scripts
+  - ./jwt_private.pem:/app/keys/jwt_private.pem:ro
+  - ./jwt_public.pem:/app/keys/jwt_public.pem:ro
+
+services:
+  # =========================================================================
+  # 1. 4 PostgreSQL Instances (Full Physical Database Isolation)
+  # =========================================================================
+  postgres-global:
+    image: postgres:16-alpine
+    container_name: insynchire-postgres-global
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: insynchire_global
+    ports:
+      - "5432:5432"
+    volumes:
+      - global_pgdata:/var/lib/postgresql/data
+    networks:
+      - insynchire-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d insynchire_global"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  postgres-tenants:
+    image: postgres:16-alpine
+    container_name: insynchire-postgres-tenants
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - tenants_pgdata:/var/lib/postgresql/data
+    networks:
+      - insynchire-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  postgres-reporting:
+    image: postgres:16-alpine
+    container_name: insynchire-postgres-reporting
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: reporting_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - reporting_pgdata:/var/lib/postgresql/data
+    networks:
+      - insynchire-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d reporting_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  postgres-users:
+    image: postgres:16-alpine
+    container_name: insynchire-postgres-users
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: users_db
+    ports:
+      - "5435:5432"
+    volumes:
+      - users_pgdata:/var/lib/postgresql/data
+    networks:
+      - insynchire-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d users_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  # =========================================================================
+  # 2. PgBouncer (Connection Pooler in front of postgres-tenants)
+  # =========================================================================
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: insynchire-pgbouncer
+    ports:
+      - "6432:6432"
+    environment:
+      DB_HOST: postgres-tenants
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      AUTH_TYPE: trust
+      POOL_MODE: session
+      MAX_CLIENT_CONN: 200
+      DEFAULT_POOL_SIZE: 20
+    volumes:
+      - ./infra/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./infra/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    networks:
+      - insynchire-net
+    depends_on:
+      postgres-tenants:
+        condition: service_healthy
+
+  # =========================================================================
+  # 3. Redis & Redpanda (Kafka)
+  # =========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: insynchire-redis
+    ports:
+      - "${REDIS_PORT:-16379}:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - insynchire-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  redpanda:
+    image: redpandadata/redpanda:v24.1.1
+    container_name: insynchire-redpanda
+    command:
+      - redpanda
+      - start
+      - --smp=1
+      - --memory=512M
+      - --reserve-memory=0M
+      - --overprovisioned
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr=PLAINTEXT://redpanda:9092
+    ports:
+      - "${KAFKA_PORT:-19092}:9092"
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    networks:
+      - insynchire-net
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -i healthy"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  # =========================================================================
+  # 4. Migration & Schema Initialization (One-Shot Init Container)
+  # =========================================================================
+  migration-init:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: insynchire-migration-init
+    command: ["/app/scripts/entrypoint_init.sh"]
+    environment:
+      <<: *app-env
+    volumes:
+      *app-volumes
+    networks:
+      - insynchire-net
+    restart: "no"
+    depends_on:
+      postgres-global:
+        condition: service_healthy
+      postgres-tenants:
+        condition: service_healthy
+      postgres-reporting:
+        condition: service_healthy
+      postgres-users:
+        condition: service_healthy
+
+  # =========================================================================
+  # 5. Core Application Services
+  # =========================================================================
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: insynchire-auth-service
+    command: ["uvicorn", "auth_service.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload"]
+    ports:
+      - "8001:8001"
+    environment:
+      <<: *app-env
+    volumes:
+      *app-volumes
+    networks:
+      - insynchire-net
+    depends_on:
+      migration-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+
+  tenant-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: insynchire-tenant-service
+    command: ["uvicorn", "tenant_service.main:app", "--host", "0.0.0.0", "--port", "8002", "--reload"]
+    ports:
+      - "8002:8002"
+    environment:
+      <<: *app-env
+      TENANT_SERVICE_KAFKA_GROUP: "tenant_service"
+    volumes:
+      *app-volumes
+    networks:
+      - insynchire-net
+    depends_on:
+      migration-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+
+  user-profile-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: insynchire-user-profile-service
+    command: ["uvicorn", "user_profile_service.main:app", "--host", "0.0.0.0", "--port", "8003", "--reload"]
+    ports:
+      - "8003:8003"
+    environment:
+      <<: *app-env
+      USER_PROFILE_SERVICE_KAFKA_GROUP: "user_profile_service"
+    volumes:
+      *app-volumes
+    networks:
+      - insynchire-net
+    depends_on:
+      migration-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+
+  job-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: insynchire-job-service
+    command: ["uvicorn", "job_service.main:app", "--host", "0.0.0.0", "--port", "8004", "--reload"]
+    ports:
+      - "8004:8004"
+    environment:
+      <<: *app-env
+    volumes:
+      *app-volumes
+    networks:
+      - insynchire-net
+    depends_on:
+      migration-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+
+  interview-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: insynchire-interview-service
+    command: ["uvicorn", "interview_service.main:app", "--host", "0.0.0.0", "--port", "8005", "--reload"]
+    ports:
+      - "8005:8005"
+    environment:
+      <<: *app-env
+      WS_CONNECT_TOKEN_TTL_SECONDS: "300"
+    volumes:
+      *app-volumes
+    networks:
+      - insynchire-net
+    depends_on:
+      migration-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+
+  # =========================================================================
+  # 6. Headless Asynchronous Consumer Services
+  # =========================================================================
+  migration-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: insynchire-migration-service
+    command: ["python", "-m", "migration_service.main", "serve"]
+    environment:
+      <<: *app-env
+      MIGRATION_SERVICE_KAFKA_GROUP: "migration_service"
+    volumes:
+      *app-volumes
+    networks:
+      - insynchire-net
+    depends_on:
+      migration-init:
+        condition: service_completed_successfully
+      redpanda:
+        condition: service_healthy
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: insynchire-notification-service
+    command: ["python", "-m", "notification_service.main", "serve"]
+    environment:
+      <<: *app-env
+      NOTIFICATION_SERVICE_KAFKA_GROUP: "notification_service"
+    volumes:
+      *app-volumes
+    networks:
+      - insynchire-net
+    depends_on:
+      migration-init:
+        condition: service_completed_successfully
+      redpanda:
+        condition: service_healthy
+
+  # =========================================================================
+  # 7. Reporting Service (API + Headless Kafka Consumer)
+  # =========================================================================
+  reporting-service-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: insynchire-reporting-service-api
+    command: ["uvicorn", "reporting_service.main:app", "--host", "0.0.0.0", "--port", "8008", "--reload"]
+    ports:
+      - "8008:8008"
+    environment:
+      <<: *app-env
+    volumes:
+      *app-volumes
+    networks:
+      - insynchire-net
+    depends_on:
+      migration-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  reporting-service-consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: insynchire-reporting-service-consumer
+    command: ["python", "-m", "reporting_service.main", "serve"]
+    environment:
+      <<: *app-env
+      KAFKA_CONSUMER_GROUP: "reporting_service_group"
+    volumes:
+      *app-volumes
+    networks:
+      - insynchire-net
+    depends_on:
+      migration-init:
+        condition: service_completed_successfully
+      redpanda:
+        condition: service_healthy

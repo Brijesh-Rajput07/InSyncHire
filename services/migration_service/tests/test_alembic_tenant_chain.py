@@ -26,12 +26,13 @@ def test_tenant_chain_has_single_head():
     sd = _tenant_script_dir()
     heads = sd.get_heads()
     assert len(heads) == 1, f"expected exactly one head, got {heads} -- a revision is unlinked"
-    assert heads[0] == "0008_scorecards"
+    assert heads[0] == "0009_interview_rounds"
 
 
 def test_tenant_chain_includes_all_revisions_in_order():
     sd = _tenant_script_dir()
     revisions = [rev.revision for rev in sd.walk_revisions()]
+    assert "0009_interview_rounds" in revisions
     assert "0008_scorecards" in revisions
     assert "0007_chat_messages" in revisions
     assert "0006_code_snapshots" in revisions
@@ -82,3 +83,14 @@ def test_0008_scorecards_creates_tables_with_rls():
         assert f'"{table_name}"' in source, f"{table_name} not found in 0008 migration"
         assert f'tenant_isolation_policy ON "{table_name}"' in source, f"{table_name} missing RLS policy"
     assert 'down_revision: Union[str, None] = "0007_chat_messages"' in source
+
+
+def test_0009_interview_rounds_adds_columns_and_backfills():
+    module_path = _SERVICE_DIR / "alembic_tenant" / "versions" / "20260901_0009_interview_rounds.py"
+    source = module_path.read_text()
+    assert 'down_revision: Union[str, None] = "0008_scorecards"' in source
+    assert '"interview_rounds"' in source
+    assert '"current_round"' in source
+    assert '"rejected_at_round"' in source
+    assert '"round_number"' in source
+    assert "UPDATE job_openings" in source

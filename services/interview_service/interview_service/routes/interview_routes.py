@@ -24,6 +24,7 @@ from ..services import (
     JoinInterviewNotFoundError,
     JoinService,
     NotAParticipantError,
+    SchedulingRoundMismatchError,
     SchedulingService,
 )
 from ..tenant_db import TenantNotActiveError, TenantNotFoundError, TenantResolver
@@ -45,19 +46,23 @@ async def schedule_interview(
 ):
     session, _ = await tenant_resolver.get_session_for_tenant_id(identity.tenant_id)
     try:
-        interview = await service.schedule_interview(
-            session=session,
-            tenant_id=identity.tenant_id,
-            scheduled_by=identity.user_id,
-            job_id=body.job_id,
-            application_id=body.application_id,
-            candidate_user_id=body.candidate_user_id,
-            interviewer_ids=body.interviewer_ids,
-            observer_ids=body.observer_ids,
-            scheduled_at=body.scheduled_at,
-            trace_id=_trace_id(request),
-        )
-        return InterviewSessionResponse.model_validate(interview)
+        try:
+            interview = await service.schedule_interview(
+                session=session,
+                tenant_id=identity.tenant_id,
+                scheduled_by=identity.user_id,
+                job_id=body.job_id,
+                application_id=body.application_id,
+                candidate_user_id=body.candidate_user_id,
+                interviewer_ids=body.interviewer_ids,
+                observer_ids=body.observer_ids,
+                scheduled_at=body.scheduled_at,
+                trace_id=_trace_id(request),
+                round_number=body.round_number,
+            )
+            return InterviewSessionResponse.model_validate(interview)
+        except SchedulingRoundMismatchError as exc:
+            raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     finally:
         await session.close()
 

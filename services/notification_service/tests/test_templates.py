@@ -23,6 +23,14 @@ def test_candidate_advanced_mentions_stage():
     assert "ADVANCED" in body
 
 
+def test_candidate_advanced_uses_round_name_when_provided():
+    subject, body = templates.candidate_advanced(
+        job_title="Backend Engineer", new_stage="ROUND_2", round_name="Live Coding Challenge"
+    )
+    assert "Backend Engineer" in subject
+    assert "Live Coding Challenge" in body
+
+
 def test_candidate_rejected_includes_reason_when_present():
     subject, body = templates.candidate_rejected(job_title="Backend Engineer", reason="Not enough experience")
     assert "Not enough experience" in body

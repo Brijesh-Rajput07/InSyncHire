@@ -24,3 +24,11 @@ class SelectTenantResponse(BaseModel):
     org_id: uuid.UUID
     role: str
     message: str = "Tenant context selected"
+
+
+class UserWorkspaceResponse(BaseModel):
+    tenant_id: uuid.UUID
+    subdomain: str
+    company_name: str
+    role: str
+    status: str

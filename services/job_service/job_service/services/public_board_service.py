@@ -59,6 +59,15 @@ class PublicBoardService:
                     "salary_max": j.salary_max,
                     "application_count": j.application_count,
                     "created_at": j.created_at,
+                    "interview_rounds": [
+                        {
+                            "round_number": r["round_number"],
+                            "name": r["name"],
+                            "type": r["type"],
+                            "duration_minutes": r["duration_minutes"],
+                        }
+                        for r in (getattr(j, "interview_rounds", None) or [])
+                    ],
                 }
                 for j in jobs
             ]

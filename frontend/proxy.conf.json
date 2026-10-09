@@ -1,0 +1,72 @@
+{
+  "/api/auth": {
+    "target": "http://localhost:8001",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    },
+    "changeOrigin": true
+  },
+  "/api/signup": {
+    "target": "http://localhost:8001",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    },
+    "changeOrigin": true
+  },
+  "/api/tenant": {
+    "target": "http://localhost:8002",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    },
+    "changeOrigin": true
+  },
+  "/api/profile": {
+    "target": "http://localhost:8003",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    },
+    "changeOrigin": true
+  },
+  "/api/jobs": {
+    "target": "http://localhost:8004",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    },
+    "changeOrigin": true
+  },
+  "/api/applications": {
+    "target": "http://localhost:8004",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    },
+    "changeOrigin": true
+  },
+  "/api/public": {
+    "target": "http://localhost:8004",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    },
+    "changeOrigin": true
+  },
+  "/api/interviews": {
+    "target": "http://localhost:8005",
+    "secure": false,
+    "pathRewrite": {
+      "^/api": ""
+    },
+    "changeOrigin": true
+  },
+  "/ws": {
+    "target": "ws://localhost:8005",
+    "ws": true,
+    "secure": false,
+    "changeOrigin": true
+  }
+}

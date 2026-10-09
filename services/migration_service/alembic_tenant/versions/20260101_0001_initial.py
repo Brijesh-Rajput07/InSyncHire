@@ -47,6 +47,7 @@ def _enable_rls(table_name: str) -> None:
 
 
 def upgrade() -> None:
+    op.execute("ALTER TABLE alembic_version ALTER COLUMN version_num TYPE VARCHAR(64);")
     op.create_table(
         "organizations",
         sa.Column("org_id", postgresql.UUID(as_uuid=True), primary_key=True),

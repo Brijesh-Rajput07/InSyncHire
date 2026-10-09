@@ -6,9 +6,10 @@ from .global_tenant_repository import GlobalTenantRepository, TenantNotFoundErro
 from .global_user_repository import GlobalUserNotFoundError, GlobalUserRepository
 from .job_application_repository import JobApplicationRepository
 from .job_opening_repository import JobOpeningRepository
+from .process_log_repository import ProcessLogRepository
 
 __all__ = [
-    "JobOpeningRepository", "JobApplicationRepository",
+    "JobOpeningRepository", "JobApplicationRepository", "ProcessLogRepository",
     "GlobalTenantRepository", "TenantNotFoundError",
     "GlobalUserRepository", "GlobalUserNotFoundError",
 ]

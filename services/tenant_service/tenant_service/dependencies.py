@@ -13,7 +13,7 @@ from shared.db.crypto import ConnectionStringCrypto
 
 from . import auth_dependency
 from .config import get_config
-from .repositories import GlobalTenantRepository, GlobalUserRepository
+from .repositories import GlobalTenantRepository, GlobalUserRepository, UserTenantIndexRepository
 from .services import (
     InviteAcceptanceService,
     InviteService,
@@ -63,6 +63,7 @@ auth_dependency.configure(_token_service)
 
 _global_tenant_repository = GlobalTenantRepository(_global_session_factory)
 _global_user_repository = GlobalUserRepository(_global_session_factory)
+_user_tenant_index_repository = UserTenantIndexRepository(_global_session_factory)
 
 _tenant_resolver: TenantResolver | None = None
 
@@ -91,6 +92,10 @@ def get_global_tenant_repository() -> GlobalTenantRepository:
     return _global_tenant_repository
 
 
+def get_user_tenant_index_repository() -> UserTenantIndexRepository:
+    return _user_tenant_index_repository
+
+
 async def get_publish():
     if _event_producer._producer is None:  # noqa: SLF001 - lazy start
         await _event_producer.start()
@@ -106,7 +111,10 @@ def get_invite_service() -> InviteService:
 
 
 def get_invite_acceptance_service() -> InviteAcceptanceService:
-    return InviteAcceptanceService(global_user_repository=_global_user_repository)
+    return InviteAcceptanceService(
+        global_user_repository=_global_user_repository,
+        user_tenant_index_repository=_user_tenant_index_repository,
+    )
 
 
 def get_tenant_selection_service() -> TenantSelectionService:
@@ -115,5 +123,7 @@ def get_tenant_selection_service() -> TenantSelectionService:
 
 def get_tenant_provisioning_consumer_service() -> TenantProvisioningConsumerService:
     return TenantProvisioningConsumerService(
-        tenant_resolver=get_tenant_resolver(), global_tenant_repository=_global_tenant_repository
+        tenant_resolver=get_tenant_resolver(),
+        global_tenant_repository=_global_tenant_repository,
+        user_tenant_index_repository=_user_tenant_index_repository,
     )

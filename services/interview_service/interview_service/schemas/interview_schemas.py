@@ -19,6 +19,7 @@ class ScheduleInterviewRequest(BaseModel):
     interviewer_ids: list[uuid.UUID] = Field(..., min_length=1)
     observer_ids: list[uuid.UUID] = Field(default_factory=list)
     scheduled_at: datetime
+    round_number: int | None = None
 
 
 class InterviewSessionResponse(BaseModel):
@@ -44,6 +45,7 @@ class InterviewSessionResponse(BaseModel):
     recording_ref: str | None = None
     scheduled_by: uuid.UUID
     created_at: datetime
+    round_number: int | None = None
 
 
 class JoinInterviewResponse(BaseModel):
