@@ -1,0 +1,141 @@
+PASS / 1440x900 M1-edges hL=152 cL=152 fL=152 leftDiff=0 hR=1288 cR=1288 fR=1288 rightDiff=0
+PASS /features 1440x900 M1-edges hL=152 cL=152 fL=152 leftDiff=0 hR=1288 cR=1288 fR=1288 rightDiff=0
+PASS /security 1440x900 M1-edges hL=152 cL=152 fL=152 leftDiff=0 hR=1288 cR=1288 fR=1288 rightDiff=0
+PASS /pricing 1440x900 M1-edges hL=152 cL=152 fL=152 leftDiff=0 hR=1288 cR=1288 fR=1288 rightDiff=0
+PASS /about 1440x900 M1-edges hL=152 cL=152 fL=152 leftDiff=0 hR=1288 cR=1288 fR=1288 rightDiff=0
+PASS /contact 1440x900 M1-edges hL=152 cL=152 fL=152 leftDiff=0 hR=1288 cR=1288 fR=1288 rightDiff=0
+PASS /privacy 1440x900 M1-edges hL=152 cL=152 fL=152 leftDiff=0 hR=1288 cR=1288 fR=1288 rightDiff=0
+PASS / 1920x1080 M1-edges hL=392 cL=392 fL=392 leftDiff=0 hR=1528 cR=1528 fR=1528 rightDiff=0
+PASS /features 1920x1080 M1-edges hL=392 cL=392 fL=392 leftDiff=0 hR=1528 cR=1528 fR=1528 rightDiff=0
+PASS /security 1920x1080 M1-edges hL=392 cL=392 fL=392 leftDiff=0 hR=1528 cR=1528 fR=1528 rightDiff=0
+PASS /pricing 1920x1080 M1-edges hL=392 cL=392 fL=392 leftDiff=0 hR=1528 cR=1528 fR=1528 rightDiff=0
+PASS /about 1920x1080 M1-edges hL=392 cL=392 fL=392 leftDiff=0 hR=1528 cR=1528 fR=1528 rightDiff=0
+PASS /contact 1920x1080 M1-edges hL=392 cL=392 fL=392 leftDiff=0 hR=1528 cR=1528 fR=1528 rightDiff=0
+PASS /privacy 1920x1080 M1-edges hL=392 cL=392 fL=392 leftDiff=0 hR=1528 cR=1528 fR=1528 rightDiff=0
+PASS / 768x1024 M1-edges hL=30.72 cL=30.72 fL=30.72 leftDiff=0 hR=737.28 cR=737.28 fR=737.28 rightDiff=0
+PASS /features 768x1024 M1-edges hL=30.72 cL=30.72 fL=30.72 leftDiff=0 hR=737.28 cR=737.28 fR=737.28 rightDiff=0
+PASS /security 768x1024 M1-edges hL=30.72 cL=30.72 fL=30.72 leftDiff=0 hR=737.28 cR=737.28 fR=737.28 rightDiff=0
+PASS /pricing 768x1024 M1-edges hL=30.72 cL=30.72 fL=30.72 leftDiff=0 hR=737.28 cR=737.28 fR=737.28 rightDiff=0
+PASS /about 768x1024 M1-edges hL=30.72 cL=30.72 fL=30.72 leftDiff=0 hR=737.28 cR=737.28 fR=737.28 rightDiff=0
+PASS /contact 768x1024 M1-edges hL=30.72 cL=30.72 fL=30.72 leftDiff=0 hR=737.28 cR=737.28 fR=737.28 rightDiff=0
+PASS /privacy 768x1024 M1-edges hL=30.72 cL=30.72 fL=30.72 leftDiff=0 hR=737.28 cR=737.28 fR=737.28 rightDiff=0
+PASS / 1440x900 M2-header-gap gap=54.38px min=32px
+PASS /features 1440x900 M2-header-gap gap=129.53px min=32px
+PASS /security 1440x900 M2-header-gap gap=67.89px min=32px
+PASS /pricing 1440x900 M2-header-gap gap=72.59px min=32px
+PASS /about 1440x900 M2-header-gap gap=122.8px min=32px
+PASS /contact 1440x900 M2-header-gap gap=97.34px min=32px
+PASS /privacy 1440x900 M2-header-gap gap=139.44px min=32px
+PASS / 1920x1080 M2-header-gap gap=104.06px min=32px
+PASS /features 1920x1080 M2-header-gap gap=219.53px min=32px
+PASS /security 1920x1080 M2-header-gap gap=157.89px min=32px
+PASS /pricing 1920x1080 M2-header-gap gap=162.59px min=32px
+PASS /about 1920x1080 M2-header-gap gap=212.8px min=32px
+PASS /contact 1920x1080 M2-header-gap gap=187.34px min=32px
+PASS /privacy 1920x1080 M2-header-gap gap=229.44px min=32px
+PASS / 375x812 M2-header-gap gap=32px min=24px
+PASS /features 375x812 M2-header-gap gap=48px min=24px
+PASS /security 375x812 M2-header-gap gap=48px min=24px
+PASS /pricing 375x812 M2-header-gap gap=48px min=24px
+PASS /about 375x812 M2-header-gap gap=48px min=24px
+PASS /contact 375x812 M2-header-gap gap=48px min=24px
+PASS /privacy 375x812 M2-header-gap gap=48px min=24px
+PASS /features#rounds 1440x900 M3-center-density gapAbove=129.5 gapBelow=129.5 diff=0 block=507.6/766.7 ratio=66.2%
+PASS /features#ai-assist 1440x900 M3-center-density gapAbove=129.5 gapBelow=129.5 diff=0 block=507.6/766.7 ratio=66.2%
+PASS /features#guardrails 1440x900 M3-center-density gapAbove=129.5 gapBelow=129.5 diff=0 block=507.6/766.7 ratio=66.2%
+PASS /features#review 1440x900 M3-center-density gapAbove=129.5 gapBelow=129.5 diff=0 block=507.6/766.7 ratio=66.2%
+PASS /security 1440x900 M3-center-density gapAbove=67.9 gapBelow=67.9 diff=0 block=630.9/766.7 ratio=82.3%
+PASS /pricing 1440x900 M3-center-density gapAbove=72.6 gapBelow=72.6 diff=0 block=621.5/766.7 ratio=81.1%
+PASS /about 1440x900 M3-center-density gapAbove=122.8 gapBelow=122.8 diff=0 block=521.1/766.7 ratio=68.0%
+PASS /contact 1440x900 M3-center-density gapAbove=97.3 gapBelow=97.4 diff=0 block=572/766.7 ratio=74.6%
+PASS /privacy 1440x900 M3-center-density gapAbove=139.4 gapBelow=139.4 diff=0 block=487.8/766.7 ratio=63.6%
+PASS /features#rounds 1920x1080 M3-center-density gapAbove=219.5 gapBelow=219.5 diff=0 block=507.6/946.7 ratio=53.6%
+PASS /features#ai-assist 1920x1080 M3-center-density gapAbove=219.5 gapBelow=219.5 diff=0 block=507.6/946.7 ratio=53.6%
+PASS /features#guardrails 1920x1080 M3-center-density gapAbove=219.5 gapBelow=219.5 diff=0 block=507.6/946.7 ratio=53.6%
+PASS /features#review 1920x1080 M3-center-density gapAbove=219.5 gapBelow=219.5 diff=0 block=507.6/946.7 ratio=53.6%
+PASS /security 1920x1080 M3-center-density gapAbove=157.9 gapBelow=157.9 diff=0 block=630.9/946.7 ratio=66.6%
+PASS /pricing 1920x1080 M3-center-density gapAbove=162.6 gapBelow=162.6 diff=0 block=621.5/946.7 ratio=65.6%
+PASS /about 1920x1080 M3-center-density gapAbove=212.8 gapBelow=212.8 diff=0 block=521.1/946.7 ratio=55.0%
+PASS /contact 1920x1080 M3-center-density gapAbove=187.3 gapBelow=187.4 diff=0 block=572/946.7 ratio=60.4%
+PASS /privacy 1920x1080 M3-center-density gapAbove=229.4 gapBelow=229.4 diff=0 block=487.8/946.7 ratio=51.5%
+PASS / 320x900 M4-home-h1 lines=2 lastWords=3 text="Hiring decisions / humans can defend."
+PASS / 375x900 M4-home-h1 lines=2 lastWords=3 text="Hiring decisions / humans can defend."
+PASS / 1024x900 M4-home-h1 lines=2 lastWords=3 text="Hiring decisions / humans can defend."
+PASS / 1440x900 M4-home-h1 lines=2 lastWords=3 text="Hiring decisions / humans can defend."
+PASS / 1920x900 M4-home-h1 lines=2 lastWords=3 text="Hiring decisions / humans can defend."
+PASS / 1440x900 M5-preview-card aiGaps=[12,12,12] deadCodeSpace=17.5px paneHeightDiff=0px
+PASS / 375x812 M5-preview-card aiGaps=[12,12,12] deadCodeSpace=18.5px paneHeightDiff=38.3px
+PASS /features#rounds 1440x900 M6-pill-insets inLeft=5 inRight=292 inTop=5 inBottom=5 panelH=304 card=(193,438.2,520x222)
+PASS /features#ai-assist 1440x900 M6-pill-insets inLeft=100.7 inRight=196.3 inTop=5 inBottom=5 panelH=304 card=(193,438.2,520x222)
+PASS /features#guardrails 1440x900 M6-pill-insets inLeft=196.3 inRight=100.7 inTop=5 inBottom=5 panelH=304 card=(193,438.2,520x222)
+PASS /features#review 1440x900 M6-pill-insets inLeft=292 inRight=5 inTop=5 inBottom=5 panelH=304 card=(193,438.2,520x222)
+PASS /features 1440x900 M6-equal-panels-and-cards panelHeights=[304,304,304,304] panelSpread=0 cardMaxSpread=0
+PASS /security 1440x900 M7-flow-and-ratio topSpread=0 hSpread=0 minTitleBodyRatio=1.2
+PASS /pricing 1440x900 M8-pricing-alignment cTopDiff=0 cHDiff=0 titleDiff=0 priceDiff=0 btnDiff=0
+PASS / 1440x900 M9-footer-desktop height=69.3 centerDiff=0.01 padBottom=16
+PASS / 320x812 M9-footer-wrap linksPerRow=[4,3] minLinkH=44 themeBtn=44x44
+PASS / 360x812 M9-footer-wrap linksPerRow=[4,3] minLinkH=44 themeBtn=44x44
+PASS / 375x812 M9-footer-wrap linksPerRow=[4,3] minLinkH=44 themeBtn=44x44
+PASS / 414x812 M9-footer-wrap linksPerRow=[4,3] minLinkH=44 themeBtn=44x44
+PASS / 768x812 M9-footer-wrap linksPerRow=[7] minLinkH=44 themeBtn=40x40
+PASS / 1440x900 M10-connector-y lineY=607.16 badgeY=606.66 diff=0.5
+PASS nav 1440x900 M11-nav-stability maxDeltaX=0.00 base=[371,457.16,541.09,615.84]
+PASS / 1440x900 M12-font-floor below12Count=0
+PASS /features 1440x900 M12-font-floor below12Count=0
+PASS /security 1440x900 M12-font-floor below12Count=0
+PASS /pricing 1440x900 M12-font-floor below12Count=0
+PASS /about 1440x900 M12-font-floor below12Count=0
+PASS /contact 1440x900 M12-font-floor below12Count=0
+PASS /privacy 1440x900 M12-font-floor below12Count=0
+PASS / 375x812 M12-font-floor below12Count=0
+PASS /features 375x812 M12-font-floor below12Count=0
+PASS /security 375x812 M12-font-floor below12Count=0
+PASS /pricing 375x812 M12-font-floor below12Count=0
+PASS /about 375x812 M12-font-floor below12Count=0
+PASS /contact 375x812 M12-font-floor below12Count=0
+PASS /privacy 375x812 M12-font-floor below12Count=0
+PASS / 320x900 M13-overflow scrollW=320 innerW=320
+PASS /features 320x900 M13-overflow scrollW=320 innerW=320
+PASS /security 320x900 M13-overflow scrollW=320 innerW=320
+PASS /pricing 320x900 M13-overflow scrollW=320 innerW=320
+PASS /about 320x900 M13-overflow scrollW=320 innerW=320
+PASS /contact 320x900 M13-overflow scrollW=320 innerW=320
+PASS /privacy 320x900 M13-overflow scrollW=320 innerW=320
+PASS / 375x900 M13-overflow scrollW=375 innerW=375
+PASS /features 375x900 M13-overflow scrollW=375 innerW=375
+PASS /security 375x900 M13-overflow scrollW=375 innerW=375
+PASS /pricing 375x900 M13-overflow scrollW=375 innerW=375
+PASS /about 375x900 M13-overflow scrollW=375 innerW=375
+PASS /contact 375x900 M13-overflow scrollW=375 innerW=375
+PASS /privacy 375x900 M13-overflow scrollW=375 innerW=375
+PASS / 768x900 M13-overflow scrollW=768 innerW=768
+PASS /features 768x900 M13-overflow scrollW=768 innerW=768
+PASS /security 768x900 M13-overflow scrollW=768 innerW=768
+PASS /pricing 768x900 M13-overflow scrollW=768 innerW=768
+PASS /about 768x900 M13-overflow scrollW=768 innerW=768
+PASS /contact 768x900 M13-overflow scrollW=768 innerW=768
+PASS /privacy 768x900 M13-overflow scrollW=768 innerW=768
+PASS / 1024x900 M13-overflow scrollW=1024 innerW=1024
+PASS /features 1024x900 M13-overflow scrollW=1024 innerW=1024
+PASS /security 1024x900 M13-overflow scrollW=1024 innerW=1024
+PASS /pricing 1024x900 M13-overflow scrollW=1024 innerW=1024
+PASS /about 1024x900 M13-overflow scrollW=1024 innerW=1024
+PASS /contact 1024x900 M13-overflow scrollW=1024 innerW=1024
+PASS /privacy 1024x900 M13-overflow scrollW=1024 innerW=1024
+PASS / 1440x900 M13-overflow scrollW=1440 innerW=1440
+PASS /features 1440x900 M13-overflow scrollW=1440 innerW=1440
+PASS /security 1440x900 M13-overflow scrollW=1440 innerW=1440
+PASS /pricing 1440x900 M13-overflow scrollW=1440 innerW=1440
+PASS /about 1440x900 M13-overflow scrollW=1440 innerW=1440
+PASS /contact 1440x900 M13-overflow scrollW=1440 innerW=1440
+PASS /privacy 1440x900 M13-overflow scrollW=1440 innerW=1440
+PASS / 1920x900 M13-overflow scrollW=1920 innerW=1920
+PASS /features 1920x900 M13-overflow scrollW=1920 innerW=1920
+PASS /security 1920x900 M13-overflow scrollW=1920 innerW=1920
+PASS /pricing 1920x900 M13-overflow scrollW=1920 innerW=1920
+PASS /about 1920x900 M13-overflow scrollW=1920 innerW=1920
+PASS /contact 1920x900 M13-overflow scrollW=1920 innerW=1920
+PASS /privacy 1920x900 M13-overflow scrollW=1920 innerW=1920
+PASS /contact 1440x900-light M14-placeholder-contrast fg=rgb(92, 92, 86) bg=rgb(244, 244, 242) opacity=1 ratio=6.11:1
+PASS /contact 1440x900-dark M14-placeholder-contrast fg=rgb(156, 163, 175) bg=rgb(30, 34, 43) opacity=1 ratio=6.27:1
+PASS / 1920x1080 M15-home-footer-gap gap=0px

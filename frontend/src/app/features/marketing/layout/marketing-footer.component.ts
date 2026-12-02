@@ -1,10 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { MotionService } from '../../../core/services/motion.service';
 import { CookieConsentService } from '../../../core/services/cookie-consent.service';
 import { LogoComponent } from '../../../shared/components/logo/logo.component';
 import { ThemePickerComponent } from '../../../shared/components/theme-picker/theme-picker.component';
+import { CONTACT_LINK } from '../marketing-links';
 
 @Component({
   selector: 'app-marketing-footer',
@@ -12,262 +12,101 @@ import { ThemePickerComponent } from '../../../shared/components/theme-picker/th
   imports: [CommonModule, RouterLink, LogoComponent, ThemePickerComponent],
   template: `
     <footer
-      class="border-t border-[var(--border)] bg-[var(--surface-card)] text-[var(--text-secondary)] py-10 lg:py-16 safe-bottom select-none text-xs"
+      class="border-t border-[var(--border)] bg-[var(--surface-bg)] text-[var(--text-secondary)] safe-bottom select-none text-[14px]"
       role="contentinfo"
     >
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <!-- Brand & Tagline Header (Logo + One line blurb) -->
-        <div class="space-y-3 max-w-xl">
-          <app-logo [variant]="'horizontal'" [size]="24" [collapseOnMobile]="false"></app-logo>
-          <p class="text-xs text-[var(--text-muted)] leading-relaxed">
-            Structured interviews with AI-assisted evidence and human decisions.
+      <div
+        class="site-container pt-2 pb-4 grid grid-cols-2 lg:grid-cols-[1fr_auto_1fr] items-center"
+      >
+        <!-- Left (Row 1 Col 1): Logo + Desktop copyright stacked underneath -->
+        <div class="col-start-1 row-start-1 justify-self-start flex flex-col items-start gap-0.5">
+          <a
+            routerLink="/"
+            class="inline-flex items-center shrink-0 min-h-[44px] lg:min-h-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] rounded"
+            aria-label="InSyncHire footer home"
+          >
+            <app-logo [variant]="'horizontal'" [size]="18" [collapseOnMobile]="false"></app-logo>
+          </a>
+          <p
+            class="hidden lg:block text-[12px] leading-[16px] text-[var(--text-muted)] tracking-wide m-0"
+          >
+            &copy; 2026 InSyncHire
           </p>
         </div>
 
-        <!-- Desktop: 4 Columns / Mobile: 2 Compact Columns with no empty space -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 lg:gap-12">
-          <!-- Col 1: Product -->
-          <div class="space-y-3">
-            <h3
-              class="font-bold font-mono uppercase tracking-wider text-[var(--text-primary)] text-xs"
-            >
-              Product
-            </h3>
-            <ul class="space-y-2">
-              <li>
-                <a
-                  routerLink="/features"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  Features
-                </a>
-              </li>
-              <li>
-                <a
-                  routerLink="/how-it-works"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  How It Works
-                </a>
-              </li>
-              <li>
-                <a
-                  routerLink="/pricing"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  Preview Pricing
-                </a>
-              </li>
-              <li>
-                <a
-                  routerLink="/features"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  Configurable Rounds
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <!-- Col 2: Security & Trust -->
-          <div class="hidden sm:block space-y-3">
-            <h3
-              class="font-bold font-mono uppercase tracking-wider text-[var(--text-primary)] text-xs"
-            >
-              Security
-            </h3>
-            <ul class="space-y-2">
-              <li>
-                <a
-                  routerLink="/security"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  Tenant Isolation
-                </a>
-              </li>
-              <li>
-                <a
-                  routerLink="/security"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  PostgreSQL RLS
-                </a>
-              </li>
-              <li>
-                <a
-                  routerLink="/security"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  5-Layer Guardrails
-                </a>
-              </li>
-              <li>
-                <a
-                  routerLink="/security"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  Activity Audit Log
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <!-- Col 3: Company -->
-          <div class="space-y-3">
-            <h3
-              class="font-bold font-mono uppercase tracking-wider text-[var(--text-primary)] text-xs"
-            >
-              Company
-            </h3>
-            <ul class="space-y-2">
-              <li>
-                <a
-                  routerLink="/about"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  About
-                </a>
-              </li>
-              <li>
-                <a
-                  routerLink="/jobs"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-flex items-center gap-1.5"
-                >
-                  <span>Open Roles</span>
-                  <span
-                    class="text-[9px] font-mono px-1 py-0.2 rounded bg-[var(--surface-elevated)] text-[var(--ai)] border border-[var(--border)]"
-                  >
-                    Hiring
-                  </span>
-                </a>
-              </li>
-              <li>
-                <a
-                  routerLink="/contact"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  Contact
-                </a>
-              </li>
-              <li>
-                <a
-                  routerLink="/maintenance"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  Status
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <!-- Col 4: Legal (Desktop only) -->
-          <div class="hidden sm:block space-y-3">
-            <h3
-              class="font-bold font-mono uppercase tracking-wider text-[var(--text-primary)] text-xs"
-            >
-              Legal
-            </h3>
-            <ul class="space-y-2">
-              <li>
-                <a
-                  routerLink="/privacy"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a
-                  routerLink="/terms"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  Terms of Service
-                </a>
-              </li>
-              <li>
-                <a
-                  routerLink="/cookie-policy"
-                  class="hover:text-[var(--text-primary)] transition-colors py-1 inline-block"
-                >
-                  Cookie Policy
-                </a>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  class="text-left hover:text-[var(--text-primary)] transition-colors py-1 min-h-[32px] cursor-pointer"
-                  (click)="cookieService.openPreferences()"
-                  aria-label="Open cookie preferences modal"
-                >
-                  Cookies
-                </button>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Single Row for Mobile Legal Links -->
-        <div
-          class="flex sm:hidden flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-[var(--text-muted)] pt-2 border-t border-[var(--border)]"
+        <!-- Center (Mobile Row 2 spanning 2 cols | Desktop Col 2 Row 1): Single shared nav -->
+        <nav
+          class="col-span-2 row-start-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:justify-self-center w-full max-w-[290px] md:max-w-none mx-auto lg:mx-0 flex flex-wrap lg:flex-nowrap items-center justify-center gap-y-0 gap-x-[20px] lg:gap-6 text-[14px]"
+          aria-label="Footer navigation"
         >
-          <a routerLink="/privacy" class="hover:text-[var(--text-primary)]">Privacy</a>
-          <span>&bull;</span>
-          <a routerLink="/terms" class="hover:text-[var(--text-primary)]">Terms</a>
-          <span>&bull;</span>
+          <a
+            routerLink="/features"
+            class="min-h-[44px] lg:min-h-0 inline-flex items-center hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
+          >
+            Features
+          </a>
+          <a
+            routerLink="/pricing"
+            class="min-h-[44px] lg:min-h-0 inline-flex items-center hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
+          >
+            Pricing
+          </a>
+          <a
+            routerLink="/security"
+            class="min-h-[44px] lg:min-h-0 inline-flex items-center hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
+          >
+            Security
+          </a>
+          <a
+            [routerLink]="contactLink"
+            class="min-h-[44px] lg:min-h-0 inline-flex items-center hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
+          >
+            Contact
+          </a>
+          <a
+            routerLink="/privacy"
+            class="min-h-[44px] lg:min-h-0 inline-flex items-center hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
+          >
+            Privacy
+          </a>
+          <a
+            routerLink="/terms"
+            class="min-h-[44px] lg:min-h-0 inline-flex items-center hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
+          >
+            Terms
+          </a>
           <button
             type="button"
-            class="hover:text-[var(--text-primary)] cursor-pointer text-left"
-            (click)="cookieService.openPreferences()"
-            aria-label="Open cookie preferences modal"
+            (click)="openCookies()"
+            class="min-h-[44px] lg:min-h-0 inline-flex items-center hover:text-[var(--text-primary)] transition-colors whitespace-nowrap cursor-pointer text-inherit p-0 bg-transparent border-0 font-normal text-[14px]"
           >
             Cookies
           </button>
+        </nav>
+
+        <!-- Right (Row 1 Col 2 on mobile | Col 3 Row 1 on desktop): Single Theme button -->
+        <div
+          class="col-start-2 row-start-1 lg:col-start-3 lg:row-start-1 justify-self-end flex items-center justify-end"
+        >
+          <app-theme-picker [iconOnly]="true" data-testid="footer-theme-picker"></app-theme-picker>
         </div>
 
-        <!-- Bottom Controls & Copyright Bar -->
-        <div
-          class="pt-6 border-t border-[var(--border)] flex flex-col md:flex-row items-center justify-between gap-6"
-        >
-          <!-- Controls (Theme Picker & Motion) -->
-          <div class="flex flex-wrap items-center gap-4 text-xs font-mono">
-            <!-- Theme Picker component (Single source of truth) -->
-            <div class="flex items-center gap-2">
-              <span class="text-[var(--text-muted)]">Theme:</span>
-              <app-theme-picker data-testid="footer-theme-picker"></app-theme-picker>
-            </div>
-
-            <!-- Reduced Motion Toggle -->
-            <button
-              type="button"
-              class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] hover:border-[var(--border-subtle)] transition-colors cursor-pointer min-h-[44px]"
-              (click)="motionService.toggleReducedMotion()"
-              [attr.aria-pressed]="motionService.isReduced()"
-              aria-label="Toggle reduced motion preference"
-            >
-              <span>Motion:</span>
-              <span
-                class="font-semibold"
-                [class.text-[var(--primary)]]="!motionService.isReduced()"
-                [class.text-[var(--ai)]]="motionService.isReduced()"
-              >
-                {{ motionService.isReduced() ? 'Reduced' : 'Full' }}
-              </span>
-            </button>
-          </div>
-
-          <!-- Copyright and Compliance Info -->
-          <div class="text-[11px] text-[var(--text-muted)] text-center md:text-right space-y-1">
-            <div>
-              &copy; 2026 InSyncHire Inc. All rights reserved. Self-Hosted Fonts &bull; WCAG 2.2 AA.
-            </div>
-            <div>Humans decide; AI assists. Structured hiring infrastructure.</div>
-          </div>
+        <!-- Mobile Row 3: Copyright centered -->
+        <div class="col-span-2 row-start-3 text-center pt-1 lg:hidden">
+          <p class="text-[12px] text-[var(--text-muted)] tracking-wide m-0">
+            &copy; 2026 InSyncHire
+          </p>
         </div>
       </div>
     </footer>
   `,
 })
 export class MarketingFooterComponent {
-  readonly motionService = inject(MotionService);
-  readonly cookieService = inject(CookieConsentService);
+  private readonly cookieService = inject(CookieConsentService);
+
+  readonly contactLink = CONTACT_LINK;
+
+  openCookies(): void {
+    this.cookieService.openPreferences();
+  }
 }

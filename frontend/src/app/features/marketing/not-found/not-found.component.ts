@@ -9,45 +9,28 @@ import { SeoService } from '../../../core/services/seo.service';
   imports: [CommonModule, RouterLink],
   template: `
     <div
-      class="not-found-page max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-32 text-center space-y-6"
+      class="site-container py-8 lg:py-12 flex flex-col items-center justify-center text-center space-y-3.5"
     >
-      <span
-        class="px-3 py-1 rounded-full text-xs font-mono font-bold uppercase bg-[var(--surface-elevated)] border border-[var(--border)] text-[var(--danger)]"
+      <div
+        class="w-12 h-12 rounded-full bg-[var(--surface-elevated)] border border-[var(--border)] flex items-center justify-center text-[var(--primary)] text-xl"
       >
-        HTTP 404 Error
-      </span>
-
-      <h1
-        class="text-4xl sm:text-6xl font-serif font-bold text-[var(--text-primary)] tracking-tight"
-      >
-        Evaluation Route Not Found
-      </h1>
-
-      <p class="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto">
-        The requested URL does not correspond to an active evaluation workspace, public
-        documentation page, or verified candidate session.
-      </p>
-
-      <div class="pt-4 flex flex-wrap items-center justify-center gap-3">
-        <a
-          routerLink="/"
-          class="px-5 py-2.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-contrast)] hover:opacity-95 shadow-sm min-h-[44px] flex items-center justify-center"
-        >
-          Return to Platform Home &rarr;
-        </a>
-        <a
-          routerLink="/features"
-          class="px-5 py-2.5 rounded-lg text-xs font-medium text-[var(--text-primary)] bg-[var(--surface-elevated)] border border-[var(--border)] hover:border-[var(--primary)] min-h-[44px] flex items-center justify-center"
-        >
-          Explore Technical Features
-        </a>
-        <a
-          routerLink="/security"
-          class="px-5 py-2.5 rounded-lg text-xs font-medium text-[var(--text-primary)] bg-[var(--surface-elevated)] border border-[var(--border)] hover:border-[var(--primary)] min-h-[44px] flex items-center justify-center"
-        >
-          Security Architecture
-        </a>
+        <svg class="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="1.5">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"
+          />
+        </svg>
       </div>
+
+      <h1 class="text-lg font-medium text-[var(--text-primary)]">This page could not be found.</h1>
+
+      <a
+        routerLink="/"
+        class="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-contrast)] text-sm font-medium hover:opacity-95 transition-opacity"
+      >
+        Go home
+      </a>
     </div>
   `,
 })
@@ -56,10 +39,10 @@ export class NotFoundComponent implements OnInit {
 
   ngOnInit(): void {
     this.seo.setMeta({
-      title: 'Page Not Found (404)',
-      description:
-        'The requested evaluation route or documentation page does not exist on InSyncHire.',
+      title: 'Page Not Found',
+      description: 'This page could not be found.',
       canonicalPath: '/404',
+      robots: 'noindex',
     });
   }
 }

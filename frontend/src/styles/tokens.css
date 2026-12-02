@@ -15,7 +15,15 @@
 
   /* Brand Color Aliases (Theme-Reactive) */
   --color-primary: var(--primary, #1e3a5f);
-  --color-ai: var(--ai, #7c3aed);
+  --color-ai: var(--ai, #5b21b6);
+  --color-surface: var(--surface-bg);
+  --color-text: var(--text-primary);
+
+  /* =========================================================================
+   * 1B. LAYOUT CONTAINER & GUTTER SYSTEM
+   * ========================================================================= */
+  --container-max: 1200px;
+  --gutter: clamp(16px, 4vw, 32px);
 
   /* =========================================================================
    * 2. FLUID TYPE SCALE (clamp() from 375px mobile to 1440px desktop)

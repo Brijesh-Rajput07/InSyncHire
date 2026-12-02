@@ -1,248 +1,412 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnInit,
+  signal,
+  ViewChildren,
+  QueryList,
+  ElementRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { SeoService } from '../../../core/services/seo.service';
 import { GuardrailsDemoComponent } from './guardrails-demo.component';
 
-interface FeatureTab {
+interface TabItem {
   id: string;
   name: string;
-  badge: string;
   title: string;
-  description: string;
-  bulletPoints: string[];
-  codePreview: string;
+  bullets: string[];
 }
 
 @Component({
   selector: 'app-features',
   standalone: true,
-  imports: [CommonModule, RouterLink, GuardrailsDemoComponent],
+  imports: [CommonModule, GuardrailsDemoComponent],
+  host: {
+    class: 'flex-1 flex flex-col w-full',
+  },
   template: `
-    <div class="features-page max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 space-y-16">
-      <!-- Header -->
-      <div class="text-center max-w-3xl mx-auto space-y-4">
-        <span
-          class="px-2.5 py-0.5 rounded text-xs font-mono font-semibold uppercase bg-[var(--surface-elevated)] border border-[var(--border)] text-[var(--primary)]"
+    <div class="site-container page-shell space-y-6">
+      <!-- SECTION 1: HEADER ROW (no floating CTA button) -->
+      <div class="text-left">
+        <p
+          class="text-[12px] uppercase font-semibold tracking-[0.08em] text-[var(--primary)] mt-0 mb-3"
         >
-          Platform Architecture Deep Dives
-        </span>
-        <h1
-          class="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-[var(--text-primary)] tracking-tight"
-        >
-          Engineered for High-Stakes Technical Rigor
+          Product Capabilities
+        </p>
+        <h1 class="page-headline text-[var(--text-primary)] m-0">
+          Evaluation features you can inspect.
         </h1>
-        <p class="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-          Explore the core subsystems powering InSyncHire's interview rooms, fairness guardrails,
-          and verifiable scoring pipelines.
+        <p
+          class="mt-1.5 text-[15px] sm:text-base text-[var(--text-secondary)] subline-text leading-relaxed m-0"
+        >
+          Rounds, AI assist, guardrails and review in one place.
         </p>
       </div>
 
-      <!-- Tab Navigation Buttons -->
+      <!-- SECTION 2: 4-SEGMENT TAB CONTROL (fit-content, 4 equal segments, 4px inner pad, pill >= 2px inside border) -->
       <div
-        class="flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] max-w-3xl mx-auto"
+        class="relative inline-grid grid-cols-4 w-fit max-w-full p-1 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] overflow-hidden select-none"
         role="tablist"
-        aria-label="Features Deep Dive Tabs"
+        aria-label="Features navigation tabs"
       >
-        @for (tab of tabs; track tab.id) {
+        <div
+          class="tab-sliding-indicator absolute rounded-lg bg-[var(--primary)] pointer-events-none"
+          [style.transform]="activeTabTransform()"
+          aria-hidden="true"
+        ></div>
+
+        @for (tab of tabs; track tab.id; let i = $index) {
           <button
+            #tabButton
             type="button"
             role="tab"
             [id]="'tab-btn-' + tab.id"
             [attr.aria-selected]="activeTabId() === tab.id"
             [attr.aria-controls]="'tab-panel-' + tab.id"
-            class="px-4 py-2.5 rounded-lg text-xs font-semibold transition-all min-h-[44px] cursor-pointer flex items-center gap-2"
-            [class.bg-[var(--surface-card)]]="activeTabId() === tab.id"
-            [class.text-[var(--primary)]]="activeTabId() === tab.id"
-            [class.shadow-sm]="activeTabId() === tab.id"
+            [attr.tabindex]="activeTabId() === tab.id ? 0 : -1"
+            (keydown)="onTabKeydown($event, i)"
+            class="relative z-10 px-1.5 sm:px-4 py-2 rounded-lg text-[13px] font-sans font-medium transition-colors cursor-pointer min-h-[38px] text-center whitespace-nowrap"
+            [class.text-[var(--primary-contrast)]]="activeTabId() === tab.id"
             [class.text-[var(--text-secondary)]]="activeTabId() !== tab.id"
             [class.hover:text-[var(--text-primary)]]="activeTabId() !== tab.id"
             (click)="selectTab(tab.id)"
           >
-            <span>{{ tab.name }}</span>
-            <span
-              class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--surface-subtle)] border border-[var(--border)]"
-            >
-              {{ tab.badge }}
-            </span>
+            {{ tab.name }}
           </button>
         }
       </div>
 
-      <!-- Active Tab Panel -->
-      @if (activeTab(); as tab) {
-        <div
-          [id]="'tab-panel-' + tab.id"
-          role="tabpanel"
-          [attr.aria-labelledby]="'tab-btn-' + tab.id"
-          class="p-6 sm:p-10 rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-md grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-fade-in"
-        >
-          <!-- Left Text Details (6 cols) -->
-          <div class="lg:col-span-6 space-y-6">
-            <div class="space-y-2">
-              <span class="text-xs font-mono font-bold uppercase text-[var(--ai)]">
-                ✦ {{ tab.badge }}
-              </span>
-              <h2 class="text-2xl sm:text-3xl font-serif font-bold text-[var(--text-primary)]">
+      <!-- SECTION 3: ALL FOUR TAB PANELS IN ONE GRID CELL (1/1) FOR ZERO LAYOUT SHIFT -->
+      <div class="features-panels">
+        @for (tab of tabs; track tab.id) {
+          <div
+            [id]="'tab-panel-' + tab.id"
+            role="tabpanel"
+            [attr.aria-labelledby]="'tab-btn-' + tab.id"
+            [attr.aria-hidden]="activeTabId() !== tab.id ? 'true' : null"
+            [attr.inert]="activeTabId() !== tab.id ? '' : null"
+            [style.visibility]="activeTabId() === tab.id ? 'visible' : 'hidden'"
+            class="features-tab-panel site-card p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-[520px_1fr] gap-8 items-stretch min-w-0"
+          >
+            <!-- Left Side: Preview card 520px wide at >= 1024px; 100% max 520 below; stretches to tallest tab naturally -->
+            <div
+              class="features-preview-slot w-full max-w-[520px] lg:w-[520px] mx-auto lg:mx-0 flex items-stretch justify-center min-w-0"
+            >
+              @switch (tab.id) {
+                @case ('rounds') {
+                  <div
+                    class="w-full h-full p-5 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] flex flex-col min-w-0"
+                  >
+                    <div
+                      class="flex items-center justify-between border-b border-[var(--border)] pb-2.5 shrink-0"
+                    >
+                      <span class="text-[13px] font-medium text-[var(--text-primary)]"
+                        >Interview rounds</span
+                      >
+                      <span
+                        class="px-2 py-0.5 rounded text-[12px] font-sans font-medium uppercase tracking-wide bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-muted)]"
+                      >
+                        Sample
+                      </span>
+                    </div>
+
+                    <div class="flex-1 flex flex-col justify-center gap-3.5 py-2 min-w-0">
+                      <div class="text-[13px] font-medium text-[var(--primary)]">Round 2 of 4</div>
+
+                      <div
+                        class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 text-center min-w-0"
+                      >
+                        <div
+                          class="min-w-0 min-h-[56px] p-2.5 rounded-lg bg-[var(--surface-card)] border border-[var(--border)] flex flex-col items-center justify-center"
+                        >
+                          <span class="font-semibold text-[13px] text-[var(--text-primary)] block"
+                            >1 Screen</span
+                          >
+                          <span class="text-[12px] text-[var(--success)] font-medium block mt-1"
+                            >&check; Passed</span
+                          >
+                        </div>
+                        <div
+                          class="min-w-0 min-h-[56px] p-2.5 rounded-lg bg-[var(--primary)]/10 border border-[var(--primary)] flex flex-col items-center justify-center"
+                        >
+                          <span class="font-semibold text-[13px] text-[var(--primary)] block"
+                            >2 Coding</span
+                          >
+                          <span class="text-[12px] text-[var(--primary)] font-medium block mt-1"
+                            >Active</span
+                          >
+                        </div>
+                        <div
+                          class="min-w-0 min-h-[56px] p-2.5 rounded-lg bg-[var(--surface-card)] border border-[var(--border)] text-[var(--text-muted)] flex flex-col items-center justify-center"
+                        >
+                          <span class="font-semibold text-[13px] block">3 System</span>
+                          <span class="text-[12px] block mt-1">Pending</span>
+                        </div>
+                        <div
+                          class="min-w-0 min-h-[56px] p-2.5 rounded-lg bg-[var(--surface-card)] border border-[var(--border)] text-[var(--text-muted)] flex flex-col items-center justify-center"
+                        >
+                          <span class="font-semibold text-[13px] block">4 Final</span>
+                          <span class="text-[12px] block mt-1">Pending</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                }
+
+                @case ('ai-assist') {
+                  <div
+                    class="w-full h-full p-5 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] flex flex-col font-sans min-w-0"
+                  >
+                    <div
+                      class="flex items-center justify-between border-b border-[var(--border)] pb-2.5 shrink-0"
+                    >
+                      <span
+                        class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ai)]"
+                      >
+                        <span aria-hidden="true">&#10022;</span>
+                        <span>AI suggestion</span>
+                      </span>
+                      <span
+                        class="px-2 py-0.5 rounded text-[12px] font-sans font-medium uppercase tracking-wide bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-muted)]"
+                      >
+                        Sample
+                      </span>
+                    </div>
+
+                    <div class="flex-1 flex flex-col justify-center gap-3.5 py-2 min-w-0">
+                      <div
+                        class="p-4 rounded-lg bg-[var(--surface-card)] border border-[var(--border)] text-[14px] leading-relaxed text-[var(--text-primary)]"
+                      >
+                        &ldquo;Ask how the cache handles eviction order.&rdquo;
+                      </div>
+
+                      <div>
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--surface-card)] border border-[var(--border)] text-[12px] font-medium text-[var(--ai)] whitespace-nowrap"
+                        >
+                          <span aria-hidden="true">&#10022;</span>
+                          <span>Advisory</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                }
+
+                @case ('guardrails') {
+                  <app-guardrails-demo class="w-full h-full block"></app-guardrails-demo>
+                }
+
+                @case ('review') {
+                  <div
+                    class="w-full h-full p-5 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] flex flex-col min-w-0"
+                  >
+                    <div
+                      class="flex items-center justify-between border-b border-[var(--border)] pb-2.5 shrink-0"
+                    >
+                      <span class="text-[13px] font-medium text-[var(--text-primary)]"
+                        >Scorecard</span
+                      >
+                      <span
+                        class="px-2 py-0.5 rounded text-[12px] font-sans font-medium uppercase tracking-wide bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-muted)]"
+                      >
+                        Sample
+                      </span>
+                    </div>
+
+                    <div class="flex-1 flex flex-col justify-center gap-3.5 py-2 min-w-0">
+                      <div
+                        class="p-3.5 rounded-lg bg-[var(--surface-card)] border border-[var(--border)] space-y-2"
+                      >
+                        <div class="flex items-center justify-between text-[14px]">
+                          <span class="font-semibold text-[var(--text-primary)]"
+                            >Problem solving</span
+                          >
+                          <span class="font-semibold text-[var(--primary)]">4 / 5</span>
+                        </div>
+                        <p class="text-[14px] text-[var(--text-secondary)] m-0 leading-snug">
+                          Handled edge cases and explained trade-offs.
+                        </p>
+                      </div>
+
+                      <div>
+                        <span
+                          class="inline-flex items-center px-2.5 py-1 rounded-full bg-[var(--surface-card)] border border-[var(--border)] text-[12px] font-medium text-[var(--text-secondary)] whitespace-nowrap"
+                        >
+                          Awaiting approval
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+
+            <!-- Right Side: vertically centered, max-width 52ch, 36px (28px <640px) heading mb 20px, 18px bullets 16px gaps -->
+            <div class="flex flex-col justify-center max-w-[52ch] min-w-0">
+              <h2
+                class="text-[28px] sm:text-[36px] leading-[1.2] font-serif font-semibold text-[var(--text-primary)] mt-0 mb-5"
+              >
                 {{ tab.title }}
               </h2>
-              <p class="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                {{ tab.description }}
-              </p>
-            </div>
 
-            <ul class="space-y-3 text-xs sm:text-sm text-[var(--text-secondary)]">
-              @for (bullet of tab.bulletPoints; track bullet) {
-                <li class="flex items-start gap-3">
-                  <span class="text-[var(--primary)] font-bold">✓</span>
-                  <span>{{ bullet }}</span>
-                </li>
-              }
-            </ul>
-
-            <div class="pt-2">
-              <a
-                routerLink="/contact"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-contrast)] hover:opacity-95 shadow-sm min-h-[44px]"
-              >
-                <span>Test Live Architecture</span>
-                <span aria-hidden="true">&rarr;</span>
-              </a>
+              <ul class="space-y-4 p-0 m-0 list-none">
+                @for (bullet of tab.bullets; track bullet) {
+                  <li class="flex items-start gap-2.5 text-[18px] text-[var(--text-secondary)]">
+                    <span class="text-[var(--primary)] font-bold shrink-0" aria-hidden="true"
+                      >&check;</span
+                    >
+                    <span class="leading-snug">{{ bullet }}</span>
+                  </li>
+                }
+              </ul>
             </div>
           </div>
-
-          <!-- Right Technical Preview (6 cols) -->
-          <div class="lg:col-span-6">
-            <div
-              class="rounded-xl bg-[#090b10] border border-[#1e293b] p-5 font-mono text-xs text-[#e2e8f0] shadow-inner space-y-3 overflow-x-auto focus:outline-none focus:ring-1 focus:ring-[var(--focus-ring)]"
-              tabindex="0"
-              role="region"
-              aria-label="Feature telemetry log"
-            >
-              <div
-                class="flex items-center justify-between text-[11px] text-[#94a3b8] border-b border-[#1e293b] pb-2"
-              >
-                <span>{{ tab.name.toLowerCase().replace(' ', '-') }}.telemetry.log</span>
-                <span class="text-[#4ade80]">● Active Session</span>
-              </div>
-              <pre
-                class="leading-relaxed text-[11px] whitespace-pre-wrap"
-              ><code>{{ tab.codePreview }}</code></pre>
-            </div>
-          </div>
-        </div>
-      }
-
-      <!-- Interactive 5-Layer Fairness Guardrails Demo (Relocated from Home) -->
-      <app-guardrails-demo></app-guardrails-demo>
+        }
+      </div>
     </div>
   `,
+  styles: [
+    `
+      .features-tab-panel {
+        padding: 24px;
+      }
+      @media (min-width: 640px) {
+        .features-tab-panel {
+          padding: 40px;
+        }
+      }
+      .features-panels {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+      @media (max-width: 1023.98px) {
+        .features-panels {
+          grid-template-rows: auto auto;
+          row-gap: 2rem;
+        }
+        .features-tab-panel {
+          grid-column: 1;
+          grid-row: 1 / 3;
+          grid-template-rows: subgrid;
+        }
+      }
+      @media (min-width: 1024px) {
+        .features-tab-panel {
+          grid-area: 1 / 1;
+        }
+      }
+      .tab-sliding-indicator {
+        top: 4px;
+        bottom: 4px;
+        left: 4px;
+        width: calc((100% - 8px) / 4);
+        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: transform;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tab-sliding-indicator {
+          transition: none !important;
+        }
+      }
+    `,
+  ],
 })
 export class FeaturesComponent implements OnInit {
-  private readonly seo = inject(SeoService);
+  private readonly seoService = inject(SeoService);
+  private readonly route = inject(ActivatedRoute);
 
-  readonly tabs: FeatureTab[] = [
-    {
-      id: 'live-coding',
-      name: 'Live Coding Room',
-      badge: 'Real-Time Telemetry',
-      title: 'Monaco Editor with Contextual AI Co-Pilot',
-      description:
-        'A distraction-free, low-latency live interview IDE with background syntax pattern profiling and concurrency analysis.',
-      bulletPoints: [
-        'Sandboxed code compilation across TypeScript, Python 3, Go, Rust, and Java.',
-        'Interviewer-only Co-Pilot panel with non-blocking suggestions and probe questions.',
-        'Human question approval gate: zero AI prompts injected without explicit click.',
-        'Advisory integrity signals only (e.g. window blur notifications never trigger automated penalties).',
-      ],
-      codePreview: `[SESSION_INIT] candidate_id="cand_4892" lang="typescript"
-[CONTAINER_READY] isolated_runner_v4 latency=18ms
-[TEST_EXEC] 8/8 test suites passing (time=24ms, mem=14.2MB)
-[CO_PILOT_SUGGESTION] id="prb_1092" status="AWAITING_HUMAN_APPROVAL"
-[HUMAN_GATE] interviewer_id="usr_881" ACTION="APPROVE_QUESTION"
-[DISPATCH] Question sent to candidate room: "How does eviction handle lock contention?"`,
-    },
-    {
-      id: 'rounds-pipeline',
-      name: 'Configurable Pipelines',
-      badge: '1 to 10 Stages',
-      title: 'Custom Multi-Round Hiring Pipelines',
-      description:
-        'Adapt the hiring funnel to your specific organizational needs with 1 to 10 configurable round stages.',
-      bulletPoints: [
-        'Screening, Live Coding, System Design, Technical Deep Dive, and Hiring Manager stages.',
-        'Standardized enum mapping with zero raw database strings rendered in UI.',
-        'Stage duration budgeting and calendar scheduling integration.',
-        'Audit-locked rubrics to prevent retro-active goalpost shifting.',
-      ],
-      codePreview: `[PIPELINE_CONFIG] job_id="job_staff_backend" tenant="tech_corp"
-[ROUND_1] type="SCREENING" duration=30m rubric="architecture_breadth"
-[ROUND_2] type="LIVE_CODING" duration=60m rubric="concurrency_datastructures"
-[ROUND_3] type="SYSTEM_DESIGN" duration=60m rubric="distributed_consensus"
-[ROUND_4] type="TECHNICAL_DEEP_DIVE" duration=45m rubric="production_incidents"
-[ROUND_5] type="HIRING_MANAGER" duration=45m rubric="leadership_calibration"`,
-    },
-    {
-      id: 'scorecard-synthesis',
-      name: 'Scorecard Synthesis',
-      badge: 'Evidence Citations',
-      title: 'Structured Multi-Modal Scorecards',
-      description:
-        'Unify timestamped code diffs, unit test outputs, and verbal architectural arguments into defensible markdown summaries.',
-      bulletPoints: [
-        'Every score citation links directly to verified timestamped candidate actions.',
-        'Interviewer edits, dissenting opinions, and custom ratings fully preserved.',
-        'Hiring committee debrief view with automatic evaluator variance detection.',
-        'Tamper-evident verification signature attached to completed dossiers.',
-      ],
-      codePreview: `## Evaluation Scorecard: Staff Backend Engineer
-- Candidate ID: cand_anon_8829 (Blind Review Mode)
-- Evaluator: Staff Infrastructure Engineer
-- Overall Recommendation: STRONG HIRE (Score: 4.8 / 5.0)
+  @ViewChildren('tabButton') tabButtons!: QueryList<ElementRef<HTMLButtonElement>>;
 
-### Competency 1: Concurrency & Lock-Free Structures (5.0/5.0)
-> Citation [14:22]: Candidate correctly avoided global mutex contention by 
-> partitioning cache buckets across 16 independent ring buffers.
-> Test Suite: 12/12 passed (Stress Test: 100,000 concurrent ops in 14ms).`,
+  readonly tabs: TabItem[] = [
+    {
+      id: 'rounds',
+      name: 'Rounds',
+      title: 'Rounds you define',
+      bullets: [
+        'Set 1 to 10 rounds per role.',
+        'Candidates move forward one round at a time.',
+        'Every round ends with a human decision.',
+      ],
     },
     {
-      id: 'blind-ranking',
-      name: 'Blind Ranking',
-      badge: 'Zero-Bias Review',
-      title: 'Anonymized Blind Candidate Evaluation',
-      description:
-        'Quarantine demographic identifiers, candidate names, photos, and institutional markers during technical calibration.',
-      bulletPoints: [
-        'Automated PII redaction engine strips names, emails, and demographic mentions.',
-        'Evidence-backed scorecards ensure evaluations are grounded in code metrics.',
-        'Aggregated hiring diversity telemetry with zero reverse-deanonymization risk.',
-        'Seamless transition from blind review to hiring manager debrief.',
+      id: 'ai-assist',
+      name: 'AI assist',
+      title: 'A Co-Pilot for interviewers',
+      bullets: [
+        'Suggests follow-up questions during the session.',
+        'Visible to interviewers only, never to candidates.',
+        'Integrity signals inform. They never decide.',
       ],
-      codePreview: `[BLIND_GATE] Mode="ANONYMIZED_ACTIVE"
-[REDACT] candidate_name -> "Candidate #8829"
-[REDACT] candidate_email -> "[REDACTED: WORK_EMAIL]"
-[REDACT] university_info -> "[REDACTED: INSTITUTION]"
-[VERIFIED_SKILLS] Rust=Expert, DistributedSystems=Senior, Raft=Advanced
-[EVALUATION_ACCESS] Calibration committee granted access to evidence dossier.`,
+    },
+    {
+      id: 'guardrails',
+      name: 'Guardrails',
+      title: 'Guardrails on every AI step',
+      bullets: [
+        'Prompt injection is stripped before the AI sees it.',
+        'Biased wording is blocked and rewritten.',
+        'Personal details are redacted from scorecards.',
+      ],
+    },
+    {
+      id: 'review',
+      name: 'Review',
+      title: 'People sign off',
+      bullets: [
+        'Interviewers review every AI\u2011drafted scorecard.',
+        'Nothing is final until a person approves it.',
+        'Every decision leaves an audit trail.',
+      ],
     },
   ];
 
-  readonly activeTabId = signal<string>(this.tabs[0].id);
+  readonly activeTabId = signal<string>('rounds');
 
-  readonly activeTab = () => {
-    return this.tabs.find((t) => t.id === this.activeTabId()) || this.tabs[0];
-  };
-
-  ngOnInit(): void {
-    this.seo.setMeta({
-      title: 'Technical Features & Co-Pilot Architecture',
-      description:
-        'Deep dive into InSyncHire live coding rooms, configurable 1-10 round pipelines, structured scorecard synthesis, and blind candidate ranking.',
-      canonicalPath: '/features',
-    });
+  get activeTab(): () => TabItem {
+    return () => this.tabs.find((t) => t.id === this.activeTabId()) ?? this.tabs[0];
   }
 
-  selectTab(id: string): void {
-    this.activeTabId.set(id);
+  activeTabTransform(): string {
+    const idx = this.tabs.findIndex((t) => t.id === this.activeTabId());
+    return `translateX(${Math.max(0, idx) * 100}%)`;
+  }
+
+  selectTab(tabId: string): void {
+    this.activeTabId.set(tabId);
+  }
+
+  onTabKeydown(event: KeyboardEvent, currentIndex: number): void {
+    let nextIndex = -1;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % this.tabs.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + this.tabs.length) % this.tabs.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = this.tabs.length - 1;
+    }
+    if (nextIndex !== -1) {
+      event.preventDefault();
+      this.selectTab(this.tabs[nextIndex].id);
+      const btns = this.tabButtons?.toArray();
+      btns?.[nextIndex]?.nativeElement.focus();
+    }
+  }
+
+  ngOnInit(): void {
+    this.seoService.setMeta({
+      title: 'Evaluation features you can inspect',
+      description: 'Rounds, AI assist, guardrails and review in one place.',
+      canonicalPath: '/features',
+    });
+
+    this.route.fragment.subscribe((frag) => {
+      if (frag === 'rounds' || frag === 'ai-assist' || frag === 'guardrails' || frag === 'review') {
+        this.activeTabId.set(frag);
+      }
+    });
   }
 }

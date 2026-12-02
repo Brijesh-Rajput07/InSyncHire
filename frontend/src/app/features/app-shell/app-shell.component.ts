@@ -535,97 +535,65 @@ export interface NavItem {
               <span
                 class="px-2.5 py-0.5 rounded text-[10px] font-mono uppercase bg-[var(--surface-elevated)] border border-[var(--border)] text-[var(--text-muted)]"
               >
-                Sample content &bull; Role: {{ activeRole() }}
-              </span>
-              <span class="text-xs font-mono text-[var(--text-muted)]">
-                Active destination: {{ activeNavId() }}
+                Sample workspace &bull; Role: {{ activeRole() }}
               </span>
             </div>
 
-            <!-- Content Card: Multi-pane layout at >= 1536px -->
-            <div class="grid grid-cols-1 2xl:grid-cols-12 gap-6">
-              <!-- Primary Pane (8 cols on >= 1536px) -->
+            <!-- Sample Dashboard: 3 Stat Tiles -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div
-                class="2xl:col-span-8 p-6 rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-sm space-y-4"
+                class="p-4 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] space-y-1"
               >
-                <h2 class="text-xl font-serif font-bold text-[var(--text-primary)]">
-                  {{ activeNavLabel() }} Workspace Overview
-                </h2>
-                <p class="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                  This dashboard view is dynamically scoped to the
-                  <strong>{{ activeRole() }}</strong> permission envelope. All telemetry, audit
-                  trails, and interview rubrics are isolated by PostgreSQL Row-Level Security.
-                </p>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
-                  <div
-                    class="p-4 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] space-y-1"
-                  >
-                    <span class="text-[10px] font-mono uppercase text-[var(--text-muted)]"
-                      >Active Records</span
-                    >
-                    <div class="text-2xl font-serif font-bold text-[var(--text-primary)]">14</div>
-                    <span class="text-[11px] text-[var(--success)] font-mono">Status OK</span>
-                  </div>
-                  <div
-                    class="p-4 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] space-y-1"
-                  >
-                    <span class="text-[10px] font-mono uppercase text-[var(--text-muted)]"
-                      >Pending Sign-off</span
-                    >
-                    <div class="text-2xl font-serif font-bold text-[var(--primary)]">3</div>
-                    <span class="text-[11px] text-[var(--text-muted)] font-mono"
-                      >Human Gate Active</span
-                    >
-                  </div>
-                  <div
-                    class="p-4 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] space-y-1"
-                  >
-                    <span class="text-[10px] font-mono uppercase text-[var(--text-muted)]"
-                      >Guardrail Status</span
-                    >
-                    <div class="text-2xl font-serif font-bold text-[var(--ai)]">5/5</div>
-                    <span class="text-[11px] text-[var(--text-muted)] font-mono"
-                      >100% Enforced</span
-                    >
-                  </div>
-                </div>
+                <span class="text-[10px] font-mono uppercase text-[var(--text-muted)]"
+                  >Active Records</span
+                >
+                <div class="text-2xl font-serif font-bold text-[var(--text-primary)]">14</div>
+                <span class="text-[11px] text-[var(--success)] font-mono">Status OK</span>
               </div>
-
-              <!-- Secondary Multi-Pane Content (4 cols on >= 1536px) -->
               <div
-                class="2xl:col-span-4 p-6 rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-sm space-y-4"
+                class="p-4 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] space-y-1"
               >
-                <h3 class="text-base font-serif font-bold text-[var(--text-primary)]">
-                  Session Telemetry &amp; Audit
-                </h3>
-                <div class="space-y-3 text-xs font-mono text-[var(--text-secondary)]">
-                  <div
-                    class="p-2.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] space-y-1"
-                  >
-                    <div
-                      class="flex items-center justify-between text-[11px] text-[var(--text-muted)]"
-                    >
-                      <span>AUDIT_LOG_ENTRY</span>
-                      <span>Just now</span>
-                    </div>
-                    <p class="text-[var(--text-primary)]">
-                      Tenant policy verified: tenant_acme_prod
-                    </p>
-                  </div>
-                  <div
-                    class="p-2.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] space-y-1"
-                  >
-                    <div
-                      class="flex items-center justify-between text-[11px] text-[var(--text-muted)]"
-                    >
-                      <span>GUARDRAIL_TELEMETRY</span>
-                      <span>2m ago</span>
-                    </div>
-                    <p class="text-[var(--text-primary)]">Bias check passed: Zero PII detected</p>
-                  </div>
-                </div>
+                <span class="text-[10px] font-mono uppercase text-[var(--text-muted)]"
+                  >Pending Review</span
+                >
+                <div class="text-2xl font-serif font-bold text-[var(--primary)]">3</div>
+                <span class="text-[11px] text-[var(--text-muted)] font-mono">Action required</span>
               </div>
+              <div
+                class="p-4 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] space-y-1"
+              >
+                <span class="text-[10px] font-mono uppercase text-[var(--text-muted)]"
+                  >Completed</span
+                >
+                <div class="text-2xl font-serif font-bold text-[var(--text-primary)]">28</div>
+                <span class="text-[11px] text-[var(--text-muted)] font-mono">Archived</span>
+              </div>
+            </div>
+
+            <!-- Empty State -->
+            <div
+              class="p-12 rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] text-center space-y-3"
+            >
+              <div
+                class="w-12 h-12 mx-auto rounded-full bg-[var(--surface-elevated)] border border-[var(--border)] flex items-center justify-center text-[var(--text-muted)]"
+              >
+                <svg
+                  class="w-6 h-6 stroke-current"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="1.5"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"
+                  />
+                </svg>
+              </div>
+              <h3 class="text-base font-semibold text-[var(--text-primary)]">No recent activity</h3>
+              <p class="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
+                Candidate sessions and evaluation records will appear here once interviews begin.
+              </p>
             </div>
           </main>
         </div>

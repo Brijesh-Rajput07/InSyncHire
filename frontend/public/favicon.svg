@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <style>
     .bg { fill: #0f1115; }
-    .frame { stroke: #38bdf8; }
-    .core { fill: #34d399; }
+    .frame { stroke: #4f9cf9; }
+    .core { fill: #5b21b6; }
     @media (prefers-color-scheme: light) {
       .bg { fill: #fcfcfb; }
-      .frame { stroke: #1d4ed8; }
-      .core { fill: #059669; }
+      .frame { stroke: #1e3a5f; }
+      .core { fill: #5b21b6; }
     }
   </style>
   <rect class="bg" width="64" height="64" rx="14"/>

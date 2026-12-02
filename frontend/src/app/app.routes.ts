@@ -37,13 +37,6 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'how-it-works',
-        loadComponent: () =>
-          import('./features/marketing/how-it-works/how-it-works.component').then(
-            (m) => m.HowItWorksComponent,
-          ),
-      },
-      {
         path: 'security',
         loadComponent: () =>
           import('./features/marketing/security/security.component').then(
@@ -88,13 +81,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/marketing/maintenance/maintenance.component').then(
             (m) => m.MaintenanceComponent,
-          ),
-      },
-      {
-        path: 'jobs',
-        loadComponent: () =>
-          import('./features/placeholder/placeholder.component').then(
-            (m) => m.PlaceholderComponent,
           ),
       },
       {

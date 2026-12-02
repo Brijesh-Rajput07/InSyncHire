@@ -2,238 +2,196 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SeoService } from '../../../core/services/seo.service';
-import { MockContactApi, ContactApiResponse } from '../../../core/api/contact-api';
-
-type FormSubmissionState = 'idle' | 'submitting' | 'success' | 'error';
 
 @Component({
   selector: 'app-contact',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
+  host: {
+    class: 'flex-1 flex flex-col w-full',
+  },
   template: `
-    <div class="contact-page max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 space-y-12">
-      <!-- Page Header -->
-      <div class="text-center max-w-2xl mx-auto space-y-3">
-        <span
-          class="px-2.5 py-0.5 rounded text-xs font-mono font-semibold uppercase bg-[var(--surface-elevated)] border border-[var(--border)] text-[var(--primary)]"
-        >
-          Engineering Solutions
-        </span>
-        <h1
-          class="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-[var(--text-primary)] tracking-tight"
-        >
-          Contact Our Solutions Architecture Team
-        </h1>
-        <p class="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-          Discuss technical pilot integration, per-tenant PostgreSQL RLS requirements, or customized
-          multi-round evaluation rubrics.
-        </p>
-      </div>
+    <div class="site-container page-shell">
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full">
+        <!-- Left Column: Intro -->
+        <div class="lg:col-span-5 flex flex-col justify-center">
+          <p
+            class="text-[12px] uppercase font-semibold tracking-[0.08em] text-[var(--primary)] mt-0 mb-3"
+          >
+            GET IN TOUCH
+          </p>
+          <h1
+            class="font-serif font-semibold text-[var(--text-primary)] m-0"
+            style="font-size: clamp(48px, 4.5vw, 64px); line-height: 1.1; letter-spacing: -0.025em;"
+          >
+            Talk to us
+          </h1>
+          <p
+            class="mt-3 mb-0 text-base sm:text-lg text-[var(--text-secondary)] subline-text leading-relaxed"
+          >
+            Questions, demos or feedback. Write to us.
+          </p>
+        </div>
 
-      <!-- Main Form Container -->
-      <div
-        class="max-w-2xl mx-auto p-6 sm:p-10 rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-md"
-      >
-        <!-- SUCCESS STATE -->
-        @if (submissionState() === 'success') {
-          <div class="p-8 text-center space-y-4 animate-scale-in" role="status" aria-live="polite">
-            <div
-              class="w-12 h-12 mx-auto rounded-full bg-[var(--success)]/20 text-[var(--success)] flex items-center justify-center font-bold text-xl"
-            >
-              ✓
-            </div>
-            <h2 class="text-2xl font-serif font-bold text-[var(--text-primary)]">
-              Inquiry Dispatched Successfully
-            </h2>
-            <p
-              class="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto"
-            >
-              {{ successResponse()?.message }}
-            </p>
-            <div
-              class="p-3 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] font-mono text-xs text-[var(--text-muted)] w-fit mx-auto"
-            >
-              Ticket Reference:
-              <strong class="text-[var(--primary)]">{{ successResponse()?.ticketId }}</strong>
-            </div>
-            <div class="pt-4">
-              <button
-                type="button"
-                class="px-5 py-2.5 rounded-lg text-xs font-semibold bg-[var(--surface-elevated)] border border-[var(--border)] hover:border-[var(--primary)] text-[var(--text-primary)] transition-colors min-h-[44px]"
-                (click)="resetForm()"
-              >
-                Send Another Inquiry
-              </button>
-            </div>
-          </div>
-        }
-
-        <!-- FORM STATE (IDLE / SUBMITTING / ERROR) -->
-        @if (submissionState() !== 'success') {
-          <form [formGroup]="contactForm" (ngSubmit)="onSubmit()" class="space-y-6" novalidate>
-            <!-- Error Banner -->
-            @if (submissionState() === 'error') {
-              <div
-                class="p-4 rounded-xl bg-[#ef4444]/10 border border-[#ef4444]/30 text-xs text-[#ef4444] flex items-center justify-between gap-3 animate-fade-in"
-                role="alert"
-              >
-                <span>{{ errorMessage() }}</span>
-                <button
-                  type="button"
-                  class="font-mono font-bold underline cursor-pointer"
-                  (click)="onSubmit()"
+        <!-- Right Column: Form Card -->
+        <div class="lg:col-span-7">
+          <div class="site-card p-6 sm:p-8 bg-[var(--surface-card)]">
+            <form [formGroup]="contactForm" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
+              <!-- Name -->
+              <div class="space-y-1.5">
+                <label
+                  for="contact-name"
+                  class="block text-[13px] font-semibold text-[var(--text-primary)]"
                 >
-                  Retry
-                </button>
+                  Name
+                </label>
+                <input
+                  id="contact-name"
+                  type="text"
+                  formControlName="name"
+                  placeholder="Your name"
+                  (input)="onFieldInput('name')"
+                  [attr.aria-invalid]="isFieldInvalid('name') ? 'true' : null"
+                  [attr.aria-describedby]="isFieldInvalid('name') ? 'contact-name-error' : null"
+                  class="w-full px-3.5 py-2.5 rounded-lg bg-[var(--surface-elevated)] border text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/35 focus:border-[var(--primary)] min-h-[44px]"
+                  [class.border-[var(--danger)]]="isFieldInvalid('name')"
+                  [class.border-[var(--border)]]="!isFieldInvalid('name')"
+                />
+                @if (isFieldInvalid('name')) {
+                  <span
+                    id="contact-name-error"
+                    role="alert"
+                    class="text-xs text-[var(--danger)] block"
+                    >Please enter your name.</span
+                  >
+                }
               </div>
-            }
 
-            <!-- Honeypot Field (Hidden from humans, traps bots) -->
-            <div class="hidden" aria-hidden="true">
-              <label for="honeypot-input">Leave this field blank</label>
-              <input
-                id="honeypot-input"
-                type="text"
-                formControlName="honeypot"
-                tabindex="-1"
-                autocomplete="off"
-              />
-            </div>
-
-            <!-- Full Name Input -->
-            <div class="space-y-1.5">
-              <label
-                for="contact-name"
-                class="block text-xs font-bold font-mono text-[var(--text-primary)]"
-              >
-                Full Name <span class="text-[var(--danger)]">*</span>
-              </label>
-              <input
-                id="contact-name"
-                type="text"
-                formControlName="name"
-                placeholder="Elena Rostova"
-                class="w-full p-3 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] min-h-[44px] transition-colors"
-                [class.border-[var(--danger)]]="isFieldInvalid('name')"
-                aria-required="true"
-              />
-              @if (isFieldInvalid('name')) {
-                <span class="text-[11px] text-[var(--danger)] block">
-                  Please enter your full name (at least 2 characters).
-                </span>
-              }
-            </div>
-
-            <!-- Work Email & Company Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <!-- Work Email -->
               <div class="space-y-1.5">
                 <label
                   for="contact-email"
-                  class="block text-xs font-bold font-mono text-[var(--text-primary)]"
+                  class="block text-[13px] font-semibold text-[var(--text-primary)]"
                 >
-                  Corporate Work Email <span class="text-[var(--danger)]">*</span>
+                  Work email
                 </label>
                 <input
                   id="contact-email"
                   type="email"
                   formControlName="workEmail"
-                  placeholder="elena@company.com"
-                  class="w-full p-3 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] min-h-[44px] transition-colors"
+                  placeholder="name@company.com"
+                  (input)="onFieldInput('workEmail')"
+                  [attr.aria-invalid]="isFieldInvalid('workEmail') ? 'true' : null"
+                  [attr.aria-describedby]="
+                    isFieldInvalid('workEmail') ? 'contact-email-error' : null
+                  "
+                  class="w-full px-3.5 py-2.5 rounded-lg bg-[var(--surface-elevated)] border text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/35 focus:border-[var(--primary)] min-h-[44px]"
                   [class.border-[var(--danger)]]="isFieldInvalid('workEmail')"
-                  aria-required="true"
+                  [class.border-[var(--border)]]="!isFieldInvalid('workEmail')"
                 />
                 @if (isFieldInvalid('workEmail')) {
-                  <span class="text-[11px] text-[var(--danger)] block">
-                    Please provide a valid corporate email.
-                  </span>
+                  <span
+                    id="contact-email-error"
+                    role="alert"
+                    class="text-xs text-[var(--danger)] block"
+                    >Please enter a valid work email.</span
+                  >
                 }
               </div>
 
-              <!-- Company Name -->
+              <!-- Company (Optional) -->
               <div class="space-y-1.5">
                 <label
                   for="contact-company"
-                  class="block text-xs font-bold font-mono text-[var(--text-primary)]"
+                  class="block text-[13px] font-semibold text-[var(--text-primary)]"
                 >
-                  Company / Organization <span class="text-[var(--danger)]">*</span>
+                  Company (optional)
                 </label>
                 <input
                   id="contact-company"
                   type="text"
                   formControlName="company"
-                  placeholder="Acme Engineering Corp"
-                  class="w-full p-3 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] min-h-[44px] transition-colors"
-                  [class.border-[var(--danger)]]="isFieldInvalid('company')"
-                  aria-required="true"
+                  placeholder="Your company"
+                  class="w-full px-3.5 py-2.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/35 focus:border-[var(--primary)] min-h-[44px]"
                 />
-                @if (isFieldInvalid('company')) {
-                  <span class="text-[11px] text-[var(--danger)] block">
-                    Company name is required.
-                  </span>
+              </div>
+
+              <!-- Message -->
+              <div class="space-y-1.5">
+                <label
+                  for="contact-message"
+                  class="block text-[13px] font-semibold text-[var(--text-primary)]"
+                >
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  formControlName="message"
+                  rows="5"
+                  placeholder="How can we help?"
+                  (input)="onFieldInput('message')"
+                  [attr.aria-invalid]="isFieldInvalid('message') ? 'true' : null"
+                  [attr.aria-describedby]="
+                    isFieldInvalid('message') ? 'contact-message-error' : null
+                  "
+                  class="w-full px-3.5 py-2.5 rounded-lg bg-[var(--surface-elevated)] border text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/35 focus:border-[var(--primary)] resize-none"
+                  [class.border-[var(--danger)]]="isFieldInvalid('message')"
+                  [class.border-[var(--border)]]="!isFieldInvalid('message')"
+                ></textarea>
+                @if (isFieldInvalid('message')) {
+                  <span
+                    id="contact-message-error"
+                    role="alert"
+                    class="text-xs text-[var(--danger)] block"
+                    >Please enter a message.</span
+                  >
                 }
               </div>
-            </div>
 
-            <!-- Message Textarea -->
-            <div class="space-y-1.5">
-              <label
-                for="contact-message"
-                class="block text-xs font-bold font-mono text-[var(--text-primary)]"
+              <!-- Submit -->
+              <div class="pt-1">
+                <button
+                  type="submit"
+                  class="w-full py-2.5 px-4 rounded-lg text-sm font-semibold bg-[var(--primary)] text-[var(--primary-contrast)] hover:opacity-95 transition-opacity min-h-[44px] cursor-pointer"
+                >
+                  Send
+                </button>
+              </div>
+
+              <!-- Valid-submit callout placed directly under Send button, space reserved via visibility -->
+              <div
+                id="contact-submit-callout"
+                role="status"
+                aria-live="polite"
+                class="pl-3 py-2 border-0 border-l-[3px] border-l-[var(--primary)] bg-[var(--surface-card)] text-[14px] leading-snug text-[var(--text-primary)] flex items-center gap-2 min-h-[40px]"
+                [style.visibility]="submittedNotice() ? 'visible' : 'hidden'"
+                [attr.aria-hidden]="submittedNotice() ? null : 'true'"
               >
-                Inquiry &amp; Evaluation Requirements <span class="text-[var(--danger)]">*</span>
-              </label>
-              <textarea
-                id="contact-message"
-                formControlName="message"
-                rows="5"
-                placeholder="Tell us about your engineering hiring volume, evaluation stack, and security isolation requirements..."
-                class="w-full p-3 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] resize-none transition-colors"
-                [class.border-[var(--danger)]]="isFieldInvalid('message')"
-                aria-required="true"
-              ></textarea>
-              @if (isFieldInvalid('message')) {
-                <span class="text-[11px] text-[var(--danger)] block">
-                  Please provide a message with at least 10 characters.
-                </span>
-              }
-            </div>
-
-            <!-- Submit Button -->
-            <div class="pt-2">
-              <button
-                type="submit"
-                [disabled]="submissionState() === 'submitting'"
-                class="w-full py-3 px-6 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-contrast)] hover:opacity-95 shadow-md transition-all flex items-center justify-center gap-2 min-h-[48px] cursor-pointer disabled:opacity-50"
-              >
-                @if (submissionState() === 'submitting') {
-                  <span
-                    class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"
-                  ></span>
-                  <span>Dispatching to Solutions Architecture...</span>
-                } @else {
-                  <span>Submit Inquiry to Engineering Team &rarr;</span>
-                }
-              </button>
-            </div>
-
-            <p class="text-[11px] font-mono text-[var(--text-muted)] text-center">
-              Response SLA: Within 1 business day &bull; MockContactApi (Gap G10 Active)
-            </p>
-          </form>
-        }
-      </div>
+                <svg
+                  class="w-4 h-4 text-[var(--primary)] shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-4m0-4h.01" />
+                </svg>
+                <span>Contact form opens soon.</span>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
     </div>
   `,
 })
 export class ContactComponent implements OnInit {
   private readonly seo = inject(SeoService);
   private readonly fb = inject(FormBuilder);
-  private readonly contactApi = inject(MockContactApi);
 
-  readonly submissionState = signal<FormSubmissionState>('idle');
-  readonly errorMessage = signal<string>('');
-  readonly successResponse = signal<ContactApiResponse | null>(null);
+  readonly submittedNotice = signal<boolean>(false);
 
   readonly contactForm: FormGroup = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(2)]],
@@ -241,16 +199,14 @@ export class ContactComponent implements OnInit {
       '',
       [Validators.required, Validators.pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)],
     ],
-    company: ['', [Validators.required]],
-    message: ['', [Validators.required, Validators.minLength(10)]],
-    honeypot: [''],
+    company: [''],
+    message: ['', [Validators.required, Validators.minLength(5)]],
   });
 
   ngOnInit(): void {
     this.seo.setMeta({
-      title: 'Contact Engineering Solutions Team',
-      description:
-        'Connect with InSyncHire solutions architects to discuss enterprise pilot deployments, per-tenant PostgreSQL RLS isolation, and customized technical rubrics.',
+      title: 'Talk to us',
+      description: 'Questions, demos or feedback. Write to us.',
       canonicalPath: '/contact',
     });
   }
@@ -260,33 +216,21 @@ export class ContactComponent implements OnInit {
     return !!(control && control.invalid && (control.dirty || control.touched));
   }
 
+  onFieldInput(field: string): void {
+    const control = this.contactForm.get(field);
+    if (control) {
+      control.markAsPristine();
+      control.markAsUntouched();
+    }
+  }
+
   onSubmit(): void {
     if (this.contactForm.invalid) {
+      this.submittedNotice.set(false);
       this.contactForm.markAllAsTouched();
       return;
     }
 
-    this.submissionState.set('submitting');
-    this.errorMessage.set('');
-
-    this.contactApi.submitContact(this.contactForm.value).subscribe({
-      next: (res) => {
-        this.successResponse.set(res);
-        this.submissionState.set('success');
-      },
-      error: (err) => {
-        this.errorMessage.set(
-          err.message || 'Unable to submit inquiry. Please check network connection and retry.',
-        );
-        this.submissionState.set('error');
-      },
-    });
-  }
-
-  resetForm(): void {
-    this.contactForm.reset();
-    this.submissionState.set('idle');
-    this.successResponse.set(null);
-    this.errorMessage.set('');
+    this.submittedNotice.set(true);
   }
 }

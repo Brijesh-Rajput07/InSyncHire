@@ -57,7 +57,7 @@ import { CookieConsentService } from '../../../core/services/cookie-consent.serv
                   >Strictly Essential Cookies</span
                 >
                 <span
-                  class="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--primary)]"
+                  class="px-2 py-0.5 rounded text-[12px] font-mono font-medium bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--primary)]"
                 >
                   Always Active
                 </span>
@@ -78,7 +78,7 @@ import { CookieConsentService } from '../../../core/services/cookie-consent.serv
                   >Behavioral &amp; Third-Party Analytics</span
                 >
                 <span
-                  class="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[var(--surface-subtle)] text-[var(--text-muted)]"
+                  class="px-2 py-0.5 rounded text-[12px] font-mono font-medium bg-[var(--surface-subtle)] text-[var(--text-muted)]"
                 >
                   None Deployed
                 </span>
@@ -98,7 +98,7 @@ import { CookieConsentService } from '../../../core/services/cookie-consent.serv
                   >Targeted Advertising &amp; Marketing</span
                 >
                 <span
-                  class="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[var(--surface-subtle)] text-[var(--text-muted)]"
+                  class="px-2 py-0.5 rounded text-[12px] font-mono font-medium bg-[var(--surface-subtle)] text-[var(--text-muted)]"
                 >
                   Disabled
                 </span>

@@ -4,7 +4,6 @@ import AxeBuilder from '@axe-core/playwright';
 const MARKETING_ROUTES = [
   '/',
   '/features',
-  '/how-it-works',
   '/security',
   '/pricing',
   '/about',
@@ -45,12 +44,22 @@ test.describe('Public Marketing Site (F2.1) — Navigation & Global Controls', (
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
+    // Ensure viewport height is smaller than document height so scrolling is possible on tall 1440p screens
+    const vp = page.viewportSize();
+    const canScroll = await page.evaluate(
+      () => document.documentElement.scrollHeight > window.innerHeight + 150,
+    );
+    if (!canScroll && vp) {
+      await page.setViewportSize({ width: vp.width, height: 600 });
+      await page.waitForTimeout(100);
+    }
+
     const header = page.locator('#app-header');
     await expect(header).toBeVisible();
 
     // Scroll down 150px
     await page.evaluate(() => window.scrollTo(0, 150));
-    await page.waitForTimeout(200);
+    await expect.poll(() => header.getAttribute('data-scrolled'), { timeout: 2000 }).toBe('true');
 
     const isScrolled = await header.getAttribute('data-scrolled');
     expect(isScrolled).toBe('true');
@@ -126,6 +135,12 @@ test.describe('Public Marketing Site (F2.1) — Interactive Features & Relocated
     await page.goto('/features');
     await page.waitForLoadState('networkidle');
 
+    // Switch to Guardrails tab if tabs are present
+    const guardrailsTabBtn = page.locator('#tab-btn-guardrails');
+    if (await guardrailsTabBtn.isVisible()) {
+      await guardrailsTabBtn.click();
+    }
+
     const demoSection = page.locator('app-guardrails-demo');
     await expect(demoSection).toBeVisible();
 
@@ -137,51 +152,45 @@ test.describe('Public Marketing Site (F2.1) — Interactive Features & Relocated
     }
   });
 
-  test('pricing page houses 3 tier cards without popular badge or billing toggle, plus relocated FAQ', async ({
+  test('pricing page houses 3 tier cards without popular badge or billing toggle', async ({
     page,
   }) => {
     await page.goto('/pricing');
     await page.waitForLoadState('networkidle');
 
     // Verify 3 tiers rendered
-    await expect(page.locator('h2:has-text("Seed")').first()).toBeVisible();
+    await expect(page.locator('h2:has-text("Starter")').first()).toBeVisible();
     await expect(page.locator('h2:has-text("Growth")').first()).toBeVisible();
-    await expect(page.locator('h2:has-text("Enterprise")').first()).toBeVisible();
+    await expect(page.locator('h2:has-text("Scale")').first()).toBeVisible();
 
     // Assert NO "Most popular" badge exists
     const popularBadge = page.locator('text=Most Popular');
     await expect(popularBadge).toHaveCount(0);
 
-    // FAQ accordion check
-    const faqAccordion = page.locator('app-faq-accordion');
-    await expect(faqAccordion).toBeVisible();
-
-    const firstTrigger = faqAccordion.locator('button[id^="faq-btn-"]').first();
-    await expect(firstTrigger).toHaveAttribute('aria-expanded', 'true');
-    await firstTrigger.click();
-    await expect(firstTrigger).toHaveAttribute('aria-expanded', 'false');
+    // Verify billing preview line
+    await expect(page.locator('text=Preview pricing, billing is not live yet.')).toBeVisible();
   });
 
-  test('contact form validation and MockContactApi submission flow', async ({ page }) => {
+  test('contact form validation and submission flow', async ({ page }) => {
     await page.goto('/contact');
     await page.waitForLoadState('networkidle');
 
     const submitBtn = page.locator('button[type="submit"]');
     await submitBtn.click();
 
-    await expect(page.locator('text=Please enter your full name')).toBeVisible();
-    await expect(page.locator('text=Please provide a valid corporate email')).toBeVisible();
+    await expect(page.locator('text=Please enter your name.')).toBeVisible();
+    await expect(page.locator('text=Please enter a valid work email.')).toBeVisible();
 
     await page.fill('#contact-name', 'Sarah Connor');
-    await page.fill('#contact-email', 'sarah@skynet-defense.org');
-    await page.fill('#contact-company', 'Resistance Tech');
+    await page.fill('#contact-email', 'sarah@defense.org');
+    await page.fill('#contact-company', 'Tech Co');
     await page.fill(
       '#contact-message',
-      'We require an isolated tenant database instance with PostgreSQL RLS.',
+      'We require an evaluation pipeline for our engineering team.',
     );
 
     await submitBtn.click();
-    await expect(page.locator('text=Inquiry Dispatched Successfully')).toBeVisible({
+    await expect(page.locator('text=Contact form opens soon.')).toBeVisible({
       timeout: 10000,
     });
   });

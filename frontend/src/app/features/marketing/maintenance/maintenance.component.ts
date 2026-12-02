@@ -9,112 +9,30 @@ import { SeoService } from '../../../core/services/seo.service';
   imports: [CommonModule, RouterLink],
   template: `
     <div
-      class="maintenance-page max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 text-center space-y-8"
+      class="site-container py-8 lg:py-12 flex flex-col items-center justify-center text-center space-y-3.5"
     >
-      <!-- Status Badge -->
       <div
-        class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-[var(--surface-elevated)] border border-[var(--border)] text-[var(--success)] shadow-sm"
+        class="w-12 h-12 rounded-full bg-[var(--surface-elevated)] border border-[var(--border)] flex items-center justify-center text-[var(--primary)] text-xl"
       >
-        <span class="w-2 h-2 rounded-full bg-[var(--success)] animate-pulse"></span>
-        <span>Systems Fully Operational &bull; Status Dashboard</span>
+        <svg class="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="1.5">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.204a4.498 4.498 0 00-6.364-6.364M18.75 3a4.5 4.5 0 00-4.5 4.5c0 .356.042.7.12 1.03"
+          />
+        </svg>
       </div>
 
-      <!-- Heading -->
-      <div class="space-y-3">
-        <h1
-          class="text-3xl sm:text-5xl font-serif font-bold text-[var(--text-primary)] tracking-tight"
-        >
-          System Infrastructure &amp; Operational Status
-        </h1>
-        <p class="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-xl mx-auto">
-          Real-time health telemetry across all multi-tenant interview clusters, LLM gateway tiers,
-          and PostgreSQL RLS partitions.
-        </p>
-      </div>
+      <h1 class="text-lg font-medium text-[var(--text-primary)]">
+        System maintenance is currently in progress.
+      </h1>
 
-      <!-- Services Health Matrix -->
-      <div
-        class="p-6 rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-md text-xs space-y-4 text-left"
+      <a
+        routerLink="/"
+        class="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-contrast)] text-sm font-medium hover:opacity-95 transition-opacity"
       >
-        <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
-          <span class="font-mono font-bold uppercase text-[var(--text-muted)]">Subsystem</span>
-          <span class="font-mono font-bold uppercase text-[var(--text-muted)]"
-            >Operational State</span
-          >
-        </div>
-
-        <div class="space-y-3">
-          <div
-            class="flex items-center justify-between p-3 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)]"
-          >
-            <div>
-              <strong class="text-[var(--text-primary)] block">Live Interview Code Runner</strong>
-              <span class="text-[11px] text-[var(--text-muted)]"
-                >Sandboxed compiler cluster (TypeScript, Python, Go)</span
-              >
-            </div>
-            <span class="text-xs font-mono font-bold text-[var(--success)]"
-              >Operational (18ms)</span
-            >
-          </div>
-
-          <div
-            class="flex items-center justify-between p-3 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)]"
-          >
-            <div>
-              <strong class="text-[var(--text-primary)] block"
-                >Central LLM Gateway (insynchire_llm)</strong
-              >
-              <span class="text-[11px] text-[var(--text-muted)]"
-                >Multi-key tier failover &amp; 5-layer guardrail pipeline</span
-              >
-            </div>
-            <span class="text-xs font-mono font-bold text-[var(--success)]">Operational</span>
-          </div>
-
-          <div
-            class="flex items-center justify-between p-3 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)]"
-          >
-            <div>
-              <strong class="text-[var(--text-primary)] block">PostgreSQL RLS Partitions</strong>
-              <span class="text-[11px] text-[var(--text-muted)]"
-                >Per-tenant isolated schema gateway</span
-              >
-            </div>
-            <span class="text-xs font-mono font-bold text-[var(--success)]">Operational</span>
-          </div>
-
-          <div
-            class="flex items-center justify-between p-3 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)]"
-          >
-            <div>
-              <strong class="text-[var(--text-primary)] block"
-                >Session Fingerprint Authentication</strong
-              >
-              <span class="text-[11px] text-[var(--text-muted)]"
-                >SameSite=Strict httpOnly cookie validator</span
-              >
-            </div>
-            <span class="text-xs font-mono font-bold text-[var(--success)]">Operational</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Quick Links -->
-      <div class="pt-4 flex items-center justify-center gap-4">
-        <a
-          routerLink="/"
-          class="px-5 py-2.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-contrast)] hover:opacity-95 shadow-sm min-h-[44px] flex items-center justify-center"
-        >
-          Return to Platform Home &rarr;
-        </a>
-        <a
-          routerLink="/contact"
-          class="px-5 py-2.5 rounded-lg text-xs font-medium text-[var(--text-primary)] bg-[var(--surface-elevated)] border border-[var(--border)] hover:border-[var(--primary)] min-h-[44px] flex items-center justify-center"
-        >
-          Report Incident
-        </a>
-      </div>
+        Go home
+      </a>
     </div>
   `,
 })
@@ -123,10 +41,10 @@ export class MaintenanceComponent implements OnInit {
 
   ngOnInit(): void {
     this.seo.setMeta({
-      title: 'System Health & Infrastructure Status',
-      description:
-        'Live operational telemetry and maintenance status for InSyncHire multi-tenant clusters and LLM gateways.',
+      title: 'Maintenance',
+      description: 'System maintenance is currently in progress.',
       canonicalPath: '/maintenance',
+      robots: 'noindex',
     });
   }
 }

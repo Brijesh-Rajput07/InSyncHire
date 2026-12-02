@@ -5,6 +5,11 @@ const MULTI_VIEWPORT_SPECS = [
   '**/app-shell.spec.ts',
   '**/theme-sync.spec.ts',
   '**/evidence-capture.spec.ts',
+  '**/content-budget.spec.ts',
+  '**/hero-stability.spec.ts',
+  '**/scroll-to-top.spec.ts',
+  '**/brand.spec.ts',
+  '**/logo-source.spec.ts',
 ];
 
 export default defineConfig({

@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { SeoService } from '../../../core/services/seo.service';
 
 type LegalDocType = 'privacy' | 'terms' | 'cookie-policy';
@@ -9,108 +9,59 @@ interface LegalDocConfig {
   type: LegalDocType;
   title: string;
   subtitle: string;
-  sections: { id: string; title: string; content: string[] }[];
+  cookieNotice?: string;
+  sections: { title: string; text: string }[];
 }
 
 @Component({
   selector: 'app-legal',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
+  host: {
+    class: 'flex-1 flex flex-col w-full',
+  },
   template: `
-    <div class="legal-page max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 space-y-10">
-      <!-- Legal Notice Warning Alert -->
-      <div
-        class="p-4 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] flex items-center justify-between gap-4 text-xs text-[var(--text-primary)]"
+    <div class="site-container page-shell space-y-6">
+      <!-- SECTION 1: DRAFT NOTICE -->
+      <section
+        class="p-4 sm:p-5 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] flex items-center justify-between text-xs text-[var(--text-secondary)]"
       >
-        <div class="flex items-center gap-2">
-          <span class="text-[var(--warning)] font-bold">⚠️</span>
-          <strong>Notice: Draft, pending formal legal counsel review.</strong>
+        <span>Draft notice: Pending formal legal counsel review.</span>
+        <span>Effective 2026</span>
+      </section>
+
+      <!-- SECTION 2: DOCUMENT CONTENT (starts at shared container left edge; inner prose max 72ch) -->
+      <section class="site-card p-7 sm:p-10 bg-[var(--surface-card)] space-y-6">
+        <div class="max-w-[72ch]">
+          <h1 class="page-headline text-[var(--text-primary)] m-0">
+            {{ currentDoc().title }}
+          </h1>
+          <p class="mt-2 text-base text-[var(--text-secondary)] m-0">
+            {{ currentDoc().subtitle }}
+          </p>
         </div>
-        <span class="font-mono text-[11px] text-[var(--text-muted)]"
-          >Effective Date: October 2026</span
-        >
-      </div>
 
-      <!-- Header -->
-      <div class="space-y-3">
-        <span
-          class="px-2.5 py-0.5 rounded text-xs font-mono font-semibold uppercase bg-[var(--surface-elevated)] border border-[var(--border)] text-[var(--primary)]"
-        >
-          Legal &amp; Compliance Policy
-        </span>
-        <h1
-          class="text-3xl sm:text-4xl font-serif font-bold text-[var(--text-primary)] tracking-tight"
-        >
-          {{ currentDoc().title }}
-        </h1>
-        <p class="text-xs sm:text-sm text-[var(--text-secondary)]">
-          {{ currentDoc().subtitle }}
-        </p>
-      </div>
-
-      <!-- Main Layout: Sidebar TOC (Left) + Document Content (Right) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <!-- Sidebar Table of Contents (4 cols) -->
-        <aside
-          class="lg:col-span-4 p-5 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] space-y-3 sticky top-20 text-xs"
-        >
-          <span
-            class="font-mono font-bold uppercase text-[var(--text-muted)] block border-b border-[var(--border)] pb-2"
-          >
-            Table of Contents
-          </span>
-          <nav class="space-y-1.5" aria-label="Legal document sections">
-            @for (sec of currentDoc().sections; track sec.id) {
-              <a
-                [href]="'#' + sec.id"
-                class="block py-1.5 px-2 rounded hover:bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-              >
-                {{ sec.title }}
-              </a>
-            }
-          </nav>
-
+        @if (currentDoc().cookieNotice) {
           <div
-            class="pt-4 border-t border-[var(--border)] space-y-1 text-[11px] text-[var(--text-muted)]"
+            class="max-w-[72ch] p-4 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] text-sm font-medium text-[var(--text-primary)]"
           >
-            <div class="flex flex-col gap-1.5 pt-1">
-              <a
-                routerLink="/privacy"
-                class="p-1.5 rounded hover:underline hover:bg-[var(--surface-subtle)] text-[var(--primary)] min-h-[28px] inline-flex items-center"
-                >Privacy Policy</a
-              >
-              <a
-                routerLink="/terms"
-                class="p-1.5 rounded hover:underline hover:bg-[var(--surface-subtle)] text-[var(--primary)] min-h-[28px] inline-flex items-center"
-                >Terms of Service</a
-              >
-              <a
-                routerLink="/cookie-policy"
-                class="p-1.5 rounded hover:underline hover:bg-[var(--surface-subtle)] text-[var(--primary)] min-h-[28px] inline-flex items-center"
-                >Cookie Policy</a
-              >
-            </div>
+            {{ currentDoc().cookieNotice }}
           </div>
-        </aside>
+        }
 
-        <!-- Right: Legal Document Content (8 cols) -->
-        <article
-          class="lg:col-span-8 p-6 sm:p-10 rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-sm space-y-8 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed"
-        >
-          @for (sec of currentDoc().sections; track sec.id) {
-            <section [id]="sec.id" class="space-y-3 pt-2">
-              <h2
-                class="text-lg font-bold font-serif text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2"
-              >
+        <div class="max-w-[72ch] space-y-5 pt-2">
+          @for (sec of currentDoc().sections; track sec.title) {
+            <div class="space-y-1.5">
+              <h2 class="text-base font-semibold text-[var(--text-primary)] m-0">
                 {{ sec.title }}
               </h2>
-              @for (paragraph of sec.content; track paragraph) {
-                <p>{{ paragraph }}</p>
-              }
-            </section>
+              <p class="text-[14px] leading-relaxed text-[var(--text-secondary)] m-0">
+                {{ sec.text }}
+              </p>
+            </div>
           }
-        </article>
-      </div>
+        </div>
+      </section>
     </div>
   `,
 })
@@ -121,105 +72,71 @@ export class LegalComponent implements OnInit {
   private readonly DOCS: Record<LegalDocType, LegalDocConfig> = {
     privacy: {
       type: 'privacy',
-      title: 'Candidate & Customer Privacy Policy',
-      subtitle:
-        'Defines data ingestion, per-tenant PostgreSQL isolation, and strict fairness quarantine policies.',
+      title: 'Privacy Policy',
+      subtitle: 'Draft guidelines for our public preview platform.',
       sections: [
         {
-          id: 'data-collection',
-          title: '1. Ingestion of Candidate Technical Data',
-          content: [
-            'InSyncHire processes technical interview submissions, code editor modifications, unit test telemetry, and interview session audio transcripts strictly on behalf of the deploying enterprise customer (the Data Controller).',
-            'Candidate demographic data, pronouns, photos, and institutional affiliations are automatically quarantined through our Blind Review Sanitizer upon intake to eliminate uncalibrated hiring bias.',
-          ],
+          title: '1. Overview',
+          text: 'We process account information needed to provide the service.',
         },
         {
-          id: 'model-training',
-          title: '2. Prohibition of Public Model Training',
-          content: [
-            'Under no circumstances are customer interview submissions, source code solutions, or synthesized scorecards used to train, pre-train, or fine-tune public foundation AI models.',
-            'All interactions through our Central LLM Gateway utilize enterprise zero-data-retention parameters, ensuring evaluation intellectual property remains strictly confined to the tenant schema partition.',
-          ],
+          title: '2. Account Data',
+          text: 'We collect contact details and login identifiers you provide.',
         },
         {
-          id: 'data-isolation',
-          title: '3. Per-Tenant Database Isolation (PostgreSQL RLS)',
-          content: [
-            'All customer data is quarantined at the database kernel layer using PostgreSQL Row-Level Security (RLS) policies.',
-            'Every SQL query executes within authenticated tenant boundaries bound to verified session fingerprints, preventing any accidental cross-organizational data leakage.',
-          ],
+          title: '3. Data Security',
+          text: 'We implement standard industry controls to protect your data.',
         },
         {
-          id: 'retention-rights',
-          title: '4. Candidate Rights & Data Retention',
-          content: [
-            'Candidates retain the right to request verification of their evaluation dossier citations, correction of factual technical records, and deletion of personal identifiers in accordance with applicable data protection regulations.',
-            'Audit trails documenting evaluator decision milestones are retained in immutable archives according to the customer-defined compliance schedule.',
-          ],
+          title: '4. Policy Updates',
+          text: 'This draft document will be updated as our policies evolve.',
         },
       ],
     },
     terms: {
       type: 'terms',
-      title: 'Platform Terms of Service',
-      subtitle:
-        'Terms governing the deployment, use, and security of InSyncHire technical evaluation services.',
+      title: 'Terms of Service',
+      subtitle: 'Draft guidelines for our public preview platform.',
       sections: [
         {
-          id: 'acceptable-use',
-          title: '1. Acceptable Use & Human Decision Mandate',
-          content: [
-            'InSyncHire is strictly an interview-assistance and telemetry platform. Customers agree never to implement automated, unsupervised hiring or rejection decisions based solely on algorithmic outputs.',
-            'All final employment determinations must be reviewed, calibrated, and authorized by designated human interviewers and hiring managers.',
-          ],
+          title: '1. Service Access',
+          text: 'By using our service, you agree to these preliminary terms.',
         },
         {
-          id: 'tenant-credentials',
-          title: '2. Corporate Credentials & Session Security',
-          content: [
-            'Customers are responsible for safeguarding corporate login credentials. Access to organizational workspaces requires verified corporate domain emails with one-time password (OTP) authentication.',
-            'Attempts to bypass PostgreSQL RLS boundaries, inject adversarial prompt payloads into evaluator nodes, or tamper with audit logs constitute immediate breach of service.',
-          ],
+          title: '2. Acceptable Use',
+          text: 'You agree to use our platform in compliance with applicable law.',
         },
         {
-          id: 'service-availability',
-          title: '3. Platform Availability & LLM Fail-Safe Fallback',
-          content: [
-            'InSyncHire targets a 99.9% uptime SLA for live interview rooms. In the event of external LLM gateway degradation (HTTP 429/503), the platform activates Rule 5.1 guardrails: live code execution and manual evaluation proceed without interruption.',
-            'We disclaim liability for delays resulting from customer local network drops or candidate hardware failures during live technical assessments.',
-          ],
+          title: '3. Modifications',
+          text: 'We may update features and documentation during our preview period.',
+        },
+        {
+          title: '4. Inquiries',
+          text: 'Reach out to our team if you have questions about these terms.',
         },
       ],
     },
     'cookie-policy': {
       type: 'cookie-policy',
-      title: 'Essential Cookie & Storage Policy',
-      subtitle:
-        'Transparent disclosure of technical storage tokens and zero-tracker privacy policy.',
+      title: 'Cookie Policy',
+      subtitle: 'Draft guidelines for our public preview platform.',
+      cookieNotice: 'We use only essential cookies. No tracking.',
       sections: [
         {
-          id: 'essential-only',
-          title: '1. Strictly Essential Cookies Only',
-          content: [
-            'InSyncHire deploys strictly essential technical cookies required for platform operation, security, and interface personalization. These cookies cannot be deactivated.',
-            'Key essential tokens include: httpOnly SameSite=Strict session authentication cookies, CSRF protection tokens, verified session fingerprint headers, and interface theme settings.',
-          ],
+          title: '1. Essential Cookies',
+          text: 'We use only essential session cookies needed for site operation.',
         },
         {
-          id: 'zero-trackers',
-          title: '2. Complete Absence of Third-Party Trackers',
-          content: [
-            'We do not employ third-party advertising cookies, behavioral tracking beacons, Meta pixels, or surveillance analytics scripts.',
-            'Technical application telemetry is collected via self-hosted, aggregate metrics exclusively to monitor latency and server resource health.',
-          ],
+          title: '2. User Preferences',
+          text: 'We store basic preferences like your chosen color theme.',
         },
         {
-          id: 'managing-cookies',
-          title: '3. Managing Cookie Preferences',
-          content: [
-            'You may inspect and adjust your preferences at any time using our Cookie Preferences modal accessible via the footer of every page.',
-            'Disabling essential session cookies in your browser settings will prevent secure authentication into organizational workspaces.',
-          ],
+          title: '3. No Trackers',
+          text: 'We do not use advertising or third-party tracking cookies.',
+        },
+        {
+          title: '4. Settings',
+          text: 'You can clear essential cookies through your browser settings.',
         },
       ],
     },
@@ -233,7 +150,7 @@ export class LegalComponent implements OnInit {
   ngOnInit(): void {
     const doc = this.currentDoc();
     this.seo.setMeta({
-      title: `${doc.title} (Draft)`,
+      title: doc.title,
       description: doc.subtitle,
       canonicalPath: `/${doc.type}`,
     });

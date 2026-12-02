@@ -17,10 +17,10 @@ import { CookiePreferencesModalComponent } from './cookie-preferences-modal.comp
   ],
   template: `
     <div
-      class="marketing-shell min-h-screen flex flex-col bg-[var(--surface-bg)] text-[var(--text-primary)] transition-colors"
+      class="marketing-shell min-h-[100dvh] grid grid-rows-[auto_1fr_auto] bg-[var(--surface-bg)] text-[var(--text-primary)] transition-colors"
     >
       <app-marketing-header></app-marketing-header>
-      <main class="flex-1 w-full" id="main-content">
+      <main class="w-full flex flex-col" id="main-content">
         <router-outlet></router-outlet>
       </main>
       <app-marketing-footer></app-marketing-footer>

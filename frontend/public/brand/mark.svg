@@ -6,5 +6,5 @@
   <path class="human" d="M 25 22.5 L 10.5 32 L 25 41.5" style="stroke:var(--color-primary,var(--primary,#1e3a5f));stroke-width:5.2;stroke-linecap:round;stroke-linejoin:round"/>
   <path class="human" d="M 39 22.5 L 53.5 32 L 39 41.5" style="stroke:var(--color-primary,var(--primary,#1e3a5f));stroke-width:5.2;stroke-linecap:round;stroke-linejoin:round"/>
   <!-- Central Evaluation Node (AI Core) -->
-  <circle class="ai" cx="32" cy="32" r="5" style="fill:var(--color-ai,var(--ai,#10b981));stroke:var(--color-ai,var(--ai,#10b981));stroke-width:0.5"/>
+  <circle class="ai" cx="32" cy="32" r="5" style="fill:var(--color-ai,var(--ai,#5b21b6));stroke:var(--color-ai,var(--ai,#5b21b6));stroke-width:0.5"/>
 </svg>

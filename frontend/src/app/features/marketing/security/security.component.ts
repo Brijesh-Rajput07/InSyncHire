@@ -2,479 +2,232 @@ import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SeoService } from '../../../core/services/seo.service';
+import { CONTACT_LINK } from '../marketing-links';
 
 @Component({
   selector: 'app-security',
   standalone: true,
   imports: [CommonModule, RouterLink],
+  host: {
+    class: 'flex-1 flex flex-col w-full',
+  },
   template: `
-    <div class="security-page max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 space-y-16">
-      <!-- Page Header -->
-      <div class="text-center max-w-3xl mx-auto space-y-4">
-        <span
-          class="px-2.5 py-0.5 rounded text-xs font-mono font-semibold uppercase bg-[var(--surface-elevated)] border border-[var(--border)] text-[var(--success)]"
-        >
-          Zero-Trust Security Whitepaper
-        </span>
-        <h1
-          class="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-[var(--text-primary)] tracking-tight"
-        >
-          Security, Isolation &amp; System Integrity
-        </h1>
-        <p class="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-          High-stakes technical hiring demands ironclad data segregation. InSyncHire is engineered
-          from the database kernel up with Row-Level Security, encrypted session payloads, and
-          strict human verification.
-        </p>
-      </div>
-
-      <!-- SECTION 1: SVG ARCHITECTURE DIAGRAM (TENANT ISOLATION & RLS) -->
-      <section
-        class="p-6 sm:p-8 rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-md space-y-6"
-      >
-        <div
-          class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border)] pb-4"
-        >
-          <div>
-            <h2 class="text-lg sm:text-xl font-serif font-bold text-[var(--text-primary)]">
-              Per-Tenant Database Isolation &amp; RLS Architecture
-            </h2>
-            <p class="text-xs text-[var(--text-muted)] font-mono">
-              Database kernel-level segregation via PostgreSQL Row-Level Security policies.
-            </p>
-          </div>
-          <span
-            class="px-2.5 py-1 rounded text-xs font-mono font-semibold bg-[var(--surface-elevated)] border border-[var(--border)] text-[var(--success)] w-fit"
+    <div class="site-container page-shell space-y-7">
+      <!-- SECTION 1: HEADER & 3-BOX DIAGRAM WITH ANIMATED SVG CONNECTORS -->
+      <section class="space-y-5">
+        <div class="max-w-2xl">
+          <p
+            class="text-[12px] uppercase font-semibold tracking-[0.08em] text-[var(--primary)] mt-0 mb-3"
           >
-            RLS ENFORCED
-          </span>
-        </div>
-
-        <!-- SVG Architecture Diagram (Fully responsive vector) -->
-        <div
-          class="w-full overflow-x-auto p-4 bg-[#090b10] rounded-xl border border-[#1e293b] focus:outline-none focus:ring-1 focus:ring-[var(--focus-ring)]"
-          tabindex="0"
-          role="region"
-          aria-label="Tenant isolation architecture diagram"
-        >
-          <svg
-            viewBox="0 0 920 360"
-            class="w-full min-w-[700px] h-auto font-mono text-xs select-none"
-            fill="none"
-          >
-            <!-- Background grid lines -->
-            <defs>
-              <pattern id="arch-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="0.5" />
-              </pattern>
-            </defs>
-            <rect width="920" height="360" fill="url(#arch-grid)" />
-
-            <!-- Box 1: Client Request -->
-            <rect
-              x="30"
-              y="50"
-              width="180"
-              height="110"
-              rx="8"
-              fill="#131722"
-              stroke="#38bdf8"
-              stroke-width="1.5"
-            />
-            <text
-              x="120"
-              y="80"
-              fill="#f3f4f6"
-              text-anchor="middle"
-              font-weight="bold"
-              font-size="12"
-            >
-              Tenant Client
-            </text>
-            <text x="120" y="102" fill="#94a3b8" text-anchor="middle" font-size="10">
-              httpOnly Cookie (Strict)
-            </text>
-            <text x="120" y="120" fill="#94a3b8" text-anchor="middle" font-size="10">
-              Session Fingerprint
-            </text>
-            <text x="120" y="138" fill="#38bdf8" text-anchor="middle" font-size="10">
-              Encrypted JWT Payload
-            </text>
-
-            <!-- Connector 1 -> 2 -->
-            <path d="M 210 105 L 270 105" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4" />
-            <polygon points="270,100 280,105 270,110" fill="#38bdf8" />
-
-            <!-- Box 2: Auth Gateway & Token Validator -->
-            <rect
-              x="280"
-              y="50"
-              width="200"
-              height="110"
-              rx="8"
-              fill="#131722"
-              stroke="#4f9cf9"
-              stroke-width="1.5"
-            />
-            <text
-              x="380"
-              y="80"
-              fill="#f3f4f6"
-              text-anchor="middle"
-              font-weight="bold"
-              font-size="12"
-            >
-              Security Gateway
-            </text>
-            <text x="380" y="102" fill="#94a3b8" text-anchor="middle" font-size="10">
-              Fingerprint Bound Match
-            </text>
-            <text x="380" y="120" fill="#94a3b8" text-anchor="middle" font-size="10">
-              Domain OTP Verification
-            </text>
-            <text x="380" y="138" fill="#10b981" text-anchor="middle" font-size="10">
-              Tenant Context Injection
-            </text>
-
-            <!-- Connector 2 -> 3 -->
-            <path d="M 480 105 L 540 105" stroke="#4f9cf9" stroke-width="2" stroke-dasharray="4" />
-            <polygon points="540,100 550,105 540,110" fill="#4f9cf9" />
-
-            <!-- Box 3: PostgreSQL RLS Engine -->
-            <rect
-              x="550"
-              y="50"
-              width="200"
-              height="110"
-              rx="8"
-              fill="#131722"
-              stroke="#10b981"
-              stroke-width="1.5"
-            />
-            <text
-              x="650"
-              y="80"
-              fill="#f3f4f6"
-              text-anchor="middle"
-              font-weight="bold"
-              font-size="12"
-            >
-              PostgreSQL RLS Engine
-            </text>
-            <text x="650" y="102" fill="#94a3b8" text-anchor="middle" font-size="10">
-              SET app.current_tenant_id
-            </text>
-            <text x="650" y="120" fill="#10b981" text-anchor="middle" font-size="10">
-              Kernel-Level Filter Policy
-            </text>
-            <text x="650" y="138" fill="#94a3b8" text-anchor="middle" font-size="10">
-              Zero Shared Queries
-            </text>
-
-            <!-- Connector 3 -> 4A (Tenant A) -->
-            <path d="M 750 85 L 800 65" stroke="#10b981" stroke-width="1.5" />
-            <rect x="800" y="45" width="90" height="40" rx="6" fill="#1e293b" stroke="#10b981" />
-            <text x="845" y="68" fill="#e2e8f0" text-anchor="middle" font-size="10">
-              Tenant DB 01
-            </text>
-
-            <!-- Connector 3 -> 4B (Tenant B) -->
-            <path d="M 750 125 L 800 145" stroke="#10b981" stroke-width="1.5" />
-            <rect x="800" y="125" width="90" height="40" rx="6" fill="#1e293b" stroke="#10b981" />
-            <text x="845" y="148" fill="#e2e8f0" text-anchor="middle" font-size="10">
-              Tenant DB 02
-            </text>
-
-            <!-- Bottom Subsystem: Central LLM Gateway -->
-            <rect
-              x="180"
-              y="210"
-              width="560"
-              height="110"
-              rx="8"
-              fill="#161528"
-              stroke="#c084fc"
-              stroke-width="1.5"
-            />
-            <text
-              x="460"
-              y="240"
-              fill="#f3f4f6"
-              text-anchor="middle"
-              font-weight="bold"
-              font-size="12"
-            >
-              Central LLM Gateway (insynchire_llm)
-            </text>
-            <text x="460" y="262" fill="#c084fc" text-anchor="middle" font-size="10">
-              5-Layer Evaluation Pipeline &bull; PII Auto-Redaction &bull; Prompt Injection
-              Sanitizer
-            </text>
-            <text x="460" y="282" fill="#94a3b8" text-anchor="middle" font-size="10">
-              Zero Data Retention (Zero Training on Customer Evaluations) &bull; Process-Wide
-              Singleton
-            </text>
-            <text x="460" y="302" fill="#38bdf8" text-anchor="middle" font-size="10">
-              Fail-Safe Fallback: Live Interview Never Crashes (Rule 5.1)
-            </text>
-
-            <!-- Vertical Connector from Gateway to LLM -->
-            <path
-              d="M 380 160 L 380 210"
-              stroke="#c084fc"
-              stroke-width="1.5"
-              stroke-dasharray="3"
-            />
-          </svg>
-        </div>
-      </section>
-
-      <!-- SECTION 2: AUTHENTICATION & SESSION MODEL -->
-      <section class="space-y-6">
-        <div>
-          <span class="text-xs font-mono font-bold uppercase text-[var(--primary)]">
-            Authentication Architecture
-          </span>
-          <h2 class="text-2xl font-serif font-bold text-[var(--text-primary)]">
-            Secure Authentication &amp; Session Binding
-          </h2>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div
-            class="p-5 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] space-y-2"
-          >
-            <span class="font-bold text-sm text-[var(--text-primary)] block">httpOnly Cookies</span>
-            <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Tokens stored exclusively in SameSite=Strict httpOnly cookies, preventing XSS token
-              harvesting.
-            </p>
-          </div>
-
-          <div
-            class="p-5 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] space-y-2"
-          >
-            <span class="font-bold text-sm text-[var(--text-primary)] block"
-              >Session Fingerprints</span
-            >
-            <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Sessions securely bound to client TLS parameters and browser device fingerprints.
-            </p>
-          </div>
-
-          <div
-            class="p-5 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] space-y-2"
-          >
-            <span class="font-bold text-sm text-[var(--text-primary)] block"
-              >Corporate Domain OTP</span
-            >
-            <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Mandatory work email validation with time-based one-time password verification on
-              onboarding.
-            </p>
-          </div>
-
-          <div
-            class="p-5 rounded-xl bg-[var(--surface-card)] border border-[var(--border)] space-y-2"
-          >
-            <span class="font-bold text-sm text-[var(--text-primary)] block"
-              >Encrypted Payloads</span
-            >
-            <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Payloads signed and encrypted at rest with per-tenant rotating keys managed in tenant
-              vaults.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- SECTION 3: 5-LAYER AI GUARDRAILS SUMMARY -->
-      <section
-        class="p-6 sm:p-8 rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] space-y-6"
-      >
-        <div>
-          <span class="text-xs font-mono font-bold uppercase text-[var(--ai)]">
-            AI Safety Standards
-          </span>
-          <h2 class="text-2xl font-serif font-bold text-[var(--text-primary)]">
-            5-Layer Real-Time Fairness &amp; Safety Guardrails
-          </h2>
-          <p class="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed mt-1">
-            Every prompt, code snippet, and evaluation synthesis traverses an immutable verification
-            funnel.
+            Security Architecture
+          </p>
+          <h1 class="page-headline text-[var(--text-primary)] m-0">Security you can inspect</h1>
+          <p class="mt-1.5 text-[15px] sm:text-base text-[var(--text-secondary)] subline-text m-0">
+            Every evaluation is isolated and approved by your team.
           </p>
         </div>
 
-        <div class="space-y-3 text-xs">
+        <!-- 3-box Architecture Diagram: equal top and height on desktop -->
+        <div class="site-card p-6 bg-[var(--surface-card)]">
           <div
-            class="p-3.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] flex items-start gap-3"
+            class="flex flex-col md:grid md:grid-cols-[1fr_auto_1fr_auto_1fr] items-stretch gap-3"
           >
-            <span class="font-mono font-bold text-[var(--primary)] text-sm shrink-0">L1</span>
-            <div>
-              <strong class="text-[var(--text-primary)] block">Structural Input Sanitizer</strong>
-              Strips invisible zero-width unicode characters, script wrappers, and illegal control
-              bytes before model parsing.
-            </div>
-          </div>
-
-          <div
-            class="p-3.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] flex items-start gap-3"
-          >
-            <span class="font-mono font-bold text-[var(--primary)] text-sm shrink-0">L2</span>
-            <div>
-              <strong class="text-[var(--text-primary)] block">Prompt Injection Classifier</strong>
-              Detects adversarial instruction overrides, role-reversal attempts, and system prompt
-              exfiltration patterns.
-            </div>
-          </div>
-
-          <div
-            class="p-3.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] flex items-start gap-3"
-          >
-            <span class="font-mono font-bold text-[var(--ai)] text-sm shrink-0">L3</span>
-            <div>
-              <strong class="text-[var(--text-primary)] block"
-                >PII &amp; Protected Attribute Redactor</strong
+            <!-- Box 1 -->
+            <div
+              class="security-flow-box w-full p-5 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] text-center flex flex-col justify-center"
+            >
+              <span
+                class="text-[12px] font-semibold uppercase tracking-wider text-[var(--primary)] block mb-1"
+                >01 Client</span
               >
-              Identifies candidate demographic mentions, personal emails, phone numbers, and
-              institutes, replacing them with immutable redaction markers.
+              <h2 class="text-[18px] leading-[1.3] font-semibold text-[var(--text-primary)] m-0">
+                Verified session
+              </h2>
+              <p class="text-[15px] text-[var(--text-muted)] mt-1.5 m-0">Strict, secure cookies.</p>
             </div>
-          </div>
 
-          <div
-            class="p-3.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] flex items-start gap-3"
-          >
-            <span class="font-mono font-bold text-[var(--success)] text-sm shrink-0">L4</span>
-            <div>
-              <strong class="text-[var(--text-primary)] block"
-                >Factual Rubric Alignment Gate</strong
-              >
-              Validates that candidate assessment claims correlate directly with verifiable code
-              execution diffs.
+            <!-- SVG Connector 1 -> 2 -->
+            <div
+              class="hidden md:flex items-center justify-center w-12 shrink-0"
+              aria-hidden="true"
+            >
+              <svg class="w-12 h-6" viewBox="0 0 48 24" fill="none">
+                <line
+                  x1="2"
+                  y1="12"
+                  x2="38"
+                  y2="12"
+                  stroke="var(--primary)"
+                  stroke-width="2"
+                  class="animate-dash-flow"
+                />
+                <polyline
+                  points="32,6 40,12 32,18"
+                  stroke="var(--primary)"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
             </div>
-          </div>
+            <div
+              class="flex md:hidden items-center justify-center h-8 shrink-0 py-1"
+              aria-hidden="true"
+            >
+              <svg class="w-6 h-8" viewBox="0 0 24 32" fill="none">
+                <line
+                  x1="12"
+                  y1="2"
+                  x2="12"
+                  y2="22"
+                  stroke="var(--primary)"
+                  stroke-width="2"
+                  class="animate-dash-flow"
+                />
+                <polyline
+                  points="6,18 12,26 18,18"
+                  stroke="var(--primary)"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
 
-          <div
-            class="p-3.5 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] flex items-start gap-3"
-          >
-            <span class="font-mono font-bold text-[var(--success)] text-sm shrink-0">L5</span>
-            <div>
-              <strong class="text-[var(--text-primary)] block"
-                >Output Policy &amp; Human Approval Gate</strong
+            <!-- Box 2 -->
+            <div
+              class="security-flow-box w-full p-5 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] text-center flex flex-col justify-center"
+            >
+              <span
+                class="text-[12px] font-semibold uppercase tracking-wider text-[var(--primary)] block mb-1"
+                >02 Gateway</span
               >
-              Enforces mandatory human reviewer sign-off before any AI suggestion or synthesized
-              scorecard is finalized.
+              <h2 class="text-[18px] leading-[1.3] font-semibold text-[var(--text-primary)] m-0">
+                Sign-in checks
+              </h2>
+              <p class="text-[15px] text-[var(--text-muted)] mt-1.5 m-0">
+                Work-email code and session checks.
+              </p>
+            </div>
+
+            <!-- SVG Connector 2 -> 3 -->
+            <div
+              class="hidden md:flex items-center justify-center w-12 shrink-0"
+              aria-hidden="true"
+            >
+              <svg class="w-12 h-6" viewBox="0 0 48 24" fill="none">
+                <line
+                  x1="2"
+                  y1="12"
+                  x2="38"
+                  y2="12"
+                  stroke="var(--primary)"
+                  stroke-width="2"
+                  class="animate-dash-flow"
+                />
+                <polyline
+                  points="32,6 40,12 32,18"
+                  stroke="var(--primary)"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <div
+              class="flex md:hidden items-center justify-center h-8 shrink-0 py-1"
+              aria-hidden="true"
+            >
+              <svg class="w-6 h-8" viewBox="0 0 24 32" fill="none">
+                <line
+                  x1="12"
+                  y1="2"
+                  x2="12"
+                  y2="22"
+                  stroke="var(--primary)"
+                  stroke-width="2"
+                  class="animate-dash-flow"
+                />
+                <polyline
+                  points="6,18 12,26 18,18"
+                  stroke="var(--primary)"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+
+            <!-- Box 3 -->
+            <div
+              class="security-flow-box w-full p-5 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] text-center flex flex-col justify-center"
+            >
+              <span
+                class="text-[12px] font-semibold uppercase tracking-wider text-[var(--primary)] block mb-1"
+                >03 Database</span
+              >
+              <h2 class="text-[18px] leading-[1.3] font-semibold text-[var(--text-primary)] m-0">
+                Isolated data
+              </h2>
+              <p class="text-[15px] text-[var(--text-muted)] mt-1.5 m-0">
+                One database per company.
+              </p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- SECTION 4: HONEST ROADMAP LIST -->
-      <section
-        class="p-6 sm:p-8 rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] space-y-6"
-      >
-        <div class="flex items-center justify-between border-b border-[var(--border)] pb-4">
-          <div>
-            <h2 class="text-xl font-serif font-bold text-[var(--text-primary)]">
-              Compliance &amp; Feature Roadmap (Honest Status)
+      <!-- SECTION 2: 4 PILLARS IN 2X2 GRID (title 18px, body 15px => 1.2x ratio, generous padding for >= 55% main) -->
+      <section class="flex flex-col gap-5">
+        <div id="security-pillars-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="site-card p-6 bg-[var(--surface-card)]">
+            <h2 class="text-[18px] leading-[1.3] font-semibold text-[var(--text-primary)] m-0">
+              Tenant isolation
             </h2>
-            <p class="text-xs text-[var(--text-muted)]">
-              In accordance with our honesty charter, features not yet fully deployed in production
-              are explicitly designated as Roadmap.
-            </p>
-          </div>
-          <span
-            class="px-2.5 py-0.5 rounded text-[11px] font-mono bg-[var(--surface-elevated)] text-[var(--text-secondary)] border border-[var(--border)]"
-          >
-            Roadmap 2026
-          </span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div
-            class="p-4 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] space-y-1.5"
-          >
-            <div class="flex items-center justify-between">
-              <strong class="text-[var(--text-primary)] text-sm"
-                >SOC 2 Type II Certification</strong
-              >
-              <span
-                class="px-2 py-0.5 rounded font-mono text-[10px] bg-[var(--surface-subtle)] text-[var(--text-secondary)] border border-[var(--border)] font-semibold"
-              >
-                In Preparation
-              </span>
-            </div>
-            <p class="text-[var(--text-secondary)] leading-relaxed">
-              Formal audit readiness underway with external auditing partner. Infrastructure
-              currently follows ISO 27001-aligned controls.
+            <p class="mt-2 text-[15px] text-[var(--text-secondary)] m-0 leading-relaxed">
+              Each company's data lives in its own database.
             </p>
           </div>
 
-          <div
-            class="p-4 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] space-y-1.5"
-          >
-            <div class="flex items-center justify-between">
-              <strong class="text-[var(--text-primary)] text-sm"
-                >Enterprise SAML 2.0 / Okta SSO</strong
-              >
-              <span
-                class="px-2 py-0.5 rounded font-mono text-[10px] bg-[var(--surface-subtle)] text-[var(--text-secondary)] border border-[var(--border)] font-semibold"
-              >
-                Q3 Roadmap
-              </span>
-            </div>
-            <p class="text-[var(--text-secondary)] leading-relaxed">
-              Native SAML 2.0 and OIDC integrations for Okta, Azure AD, and Google Workspace are
-              scheduled for Q3 rollout.
+          <div class="site-card p-6 bg-[var(--surface-card)]">
+            <h2 class="text-[18px] leading-[1.3] font-semibold text-[var(--text-primary)] m-0">
+              Secure sessions
+            </h2>
+            <p class="mt-2 text-[15px] text-[var(--text-secondary)] m-0 leading-relaxed">
+              Sessions live in secure cookies, never browser storage.
             </p>
           </div>
 
-          <div
-            class="p-4 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] space-y-1.5"
-          >
-            <div class="flex items-center justify-between">
-              <strong class="text-[var(--text-primary)] text-sm"
-                >True Multi-Cursor CRDT Sync</strong
-              >
-              <span
-                class="px-2 py-0.5 rounded font-mono text-[10px] bg-[var(--surface-subtle)] text-[var(--text-secondary)] border border-[var(--border)] font-semibold"
-              >
-                Active Engineering
-              </span>
-            </div>
-            <p class="text-[var(--text-secondary)] leading-relaxed">
-              Collaborative multi-cursor editor synchronization using Yjs CRDTs is currently in
-              internal staging testing.
+          <div class="site-card p-6 bg-[var(--surface-card)]">
+            <h2 class="text-[18px] leading-[1.3] font-semibold text-[var(--text-primary)] m-0">
+              Domain verification
+            </h2>
+            <p class="mt-2 text-[15px] text-[var(--text-secondary)] m-0 leading-relaxed">
+              Companies must verify a work email domain.
             </p>
           </div>
 
-          <div
-            class="p-4 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] space-y-1.5"
-          >
-            <div class="flex items-center justify-between">
-              <strong class="text-[var(--text-primary)] text-sm"
-                >Automated Billing &amp; Invoicing Portal</strong
-              >
-              <span
-                class="px-2 py-0.5 rounded font-mono text-[10px] bg-[var(--surface-subtle)] text-[var(--text-secondary)] border border-[var(--border)] font-semibold"
-              >
-                Roadmap
-              </span>
-            </div>
-            <p class="text-[var(--text-secondary)] leading-relaxed">
-              Self-serve subscription invoicing and usage-based billing are in design; billing is
-              currently handled via direct enterprise agreements.
+          <div class="site-card p-6 bg-[var(--surface-card)]">
+            <h2 class="text-[18px] leading-[1.3] font-semibold text-[var(--text-primary)] m-0">
+              Human approval
+            </h2>
+            <p class="mt-2 text-[15px] text-[var(--text-secondary)] m-0 leading-relaxed">
+              AI suggests. A person approves every decision.
             </p>
           </div>
         </div>
 
-        <div class="pt-6 text-center">
+        <p id="security-roadmap-line" class="text-sm text-[var(--text-muted)] text-center my-0">
+          On the roadmap: SOC 2, SSO, video, billing.
+        </p>
+
+        <div class="flex justify-center">
           <a
-            routerLink="/contact"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--surface-elevated)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-sm font-medium text-[var(--text-primary)] transition-colors"
+            id="security-talk-cta"
+            [routerLink]="contactLink"
+            class="inline-flex items-center justify-center px-6 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-contrast)] text-sm font-semibold hover:opacity-90 active:scale-95 transition-all shadow-sm min-h-[44px] cursor-pointer"
           >
-            <span>Request Security Architecture Review</span>
-            <span aria-hidden="true">&rarr;</span>
+            Talk to us
           </a>
         </div>
       </section>
@@ -484,11 +237,12 @@ import { SeoService } from '../../../core/services/seo.service';
 export class SecurityComponent implements OnInit {
   private readonly seo = inject(SeoService);
 
+  readonly contactLink = CONTACT_LINK;
+
   ngOnInit(): void {
     this.seo.setMeta({
-      title: 'Security, PostgreSQL RLS & Trust Whitepaper',
-      description:
-        'Architectural whitepaper on InSyncHire zero-trust security: PostgreSQL Row-Level Security tenant isolation, 5-layer AI guardrails, and compliance roadmap.',
+      title: 'Security Architecture',
+      description: 'Every evaluation is isolated and approved by your team.',
       canonicalPath: '/security',
     });
   }

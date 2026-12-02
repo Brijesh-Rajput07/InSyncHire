@@ -1,0 +1,119 @@
+PASS / 320x900 M16-clipped-text count=0
+PASS /features#rounds 320x900 M16-clipped-text count=0
+PASS /features#ai-assist 320x900 M16-clipped-text count=0
+PASS /features#guardrails 320x900 M16-clipped-text count=0
+PASS /features#review 320x900 M16-clipped-text count=0
+PASS /security 320x900 M16-clipped-text count=0
+PASS /pricing 320x900 M16-clipped-text count=0
+PASS /about 320x900 M16-clipped-text count=0
+PASS /contact 320x900 M16-clipped-text count=0
+PASS /privacy 320x900 M16-clipped-text count=0
+PASS / 375x900 M16-clipped-text count=0
+PASS /features#rounds 375x900 M16-clipped-text count=0
+PASS /features#ai-assist 375x900 M16-clipped-text count=0
+PASS /features#guardrails 375x900 M16-clipped-text count=0
+PASS /features#review 375x900 M16-clipped-text count=0
+PASS /security 375x900 M16-clipped-text count=0
+PASS /pricing 375x900 M16-clipped-text count=0
+PASS /about 375x900 M16-clipped-text count=0
+PASS /contact 375x900 M16-clipped-text count=0
+PASS /privacy 375x900 M16-clipped-text count=0
+PASS / 768x900 M16-clipped-text count=0
+PASS /features#rounds 768x900 M16-clipped-text count=0
+PASS /features#ai-assist 768x900 M16-clipped-text count=0
+PASS /features#guardrails 768x900 M16-clipped-text count=0
+PASS /features#review 768x900 M16-clipped-text count=0
+PASS /security 768x900 M16-clipped-text count=0
+PASS /pricing 768x900 M16-clipped-text count=0
+PASS /about 768x900 M16-clipped-text count=0
+PASS /contact 768x900 M16-clipped-text count=0
+PASS /privacy 768x900 M16-clipped-text count=0
+PASS / 1024x900 M16-clipped-text count=0
+PASS /features#rounds 1024x900 M16-clipped-text count=0
+PASS /features#ai-assist 1024x900 M16-clipped-text count=0
+PASS /features#guardrails 1024x900 M16-clipped-text count=0
+PASS /features#review 1024x900 M16-clipped-text count=0
+PASS /security 1024x900 M16-clipped-text count=0
+PASS /pricing 1024x900 M16-clipped-text count=0
+PASS /about 1024x900 M16-clipped-text count=0
+PASS /contact 1024x900 M16-clipped-text count=0
+PASS /privacy 1024x900 M16-clipped-text count=0
+PASS / 1440x900 M16-clipped-text count=0
+PASS /features#rounds 1440x900 M16-clipped-text count=0
+PASS /features#ai-assist 1440x900 M16-clipped-text count=0
+PASS /features#guardrails 1440x900 M16-clipped-text count=0
+PASS /features#review 1440x900 M16-clipped-text count=0
+PASS /security 1440x900 M16-clipped-text count=0
+PASS /pricing 1440x900 M16-clipped-text count=0
+PASS /about 1440x900 M16-clipped-text count=0
+PASS /contact 1440x900 M16-clipped-text count=0
+PASS /privacy 1440x900 M16-clipped-text count=0
+PASS / 1920x900 M16-clipped-text count=0
+PASS /features#rounds 1920x900 M16-clipped-text count=0
+PASS /features#ai-assist 1920x900 M16-clipped-text count=0
+PASS /features#guardrails 1920x900 M16-clipped-text count=0
+PASS /features#review 1920x900 M16-clipped-text count=0
+PASS /security 1920x900 M16-clipped-text count=0
+PASS /pricing 1920x900 M16-clipped-text count=0
+PASS /about 1920x900 M16-clipped-text count=0
+PASS /contact 1920x900 M16-clipped-text count=0
+PASS /privacy 1920x900 M16-clipped-text count=0
+INFO / all M17-link-audit href="/" resolved="/" renders=page="Hiring decisions humans can defend." seenOn=[/:"InSyncHire", /features:"InSyncHire", /security:"InSyncHire"]
+INFO /features all M17-link-audit href="/features" resolved="/features" renders=page="Evaluation features you can inspect." seenOn=[/:"Features", /features:"Features", /security:"Features"]
+INFO /security all M17-link-audit href="/security" resolved="/security" renders=page="Security you can inspect" seenOn=[/:"Security", /features:"Security", /security:"Security"]
+INFO /pricing all M17-link-audit href="/pricing" resolved="/pricing" renders=page="Simple, transparent pricing" seenOn=[/:"Pricing", /features:"Pricing", /security:"Pricing"]
+INFO /about all M17-link-audit href="/about" resolved="/about" renders=page="Why InSyncHire" seenOn=[/:"About", /features:"About", /security:"About"]
+INFO /contact all M17-link-audit href="/contact" resolved="/contact" renders=page="Talk to us" seenOn=[/:"Sign in", /:"Start free", /:"Contact"]
+INFO /privacy all M17-link-audit href="/privacy" resolved="/privacy" renders=page="Privacy Policy" seenOn=[/:"Privacy", /features:"Privacy", /security:"Privacy"]
+INFO /terms all M17-link-audit href="/terms" resolved="/terms" renders=page="Terms of Service" seenOn=[/:"Terms", /features:"Terms", /security:"Terms"]
+INFO /maintenance 1440x900 M17-maintenance-component component="MaintenanceComponent (System maintenance is currently in progress.)" routes=[/maintenance=>"System maintenance is currently in progress."]
+PASS /features 320x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /security 320x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /pricing 320x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /about 320x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /contact 320x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /privacy 320x900 M18-eyebrow-h1 hasEyebrow=false h1LhRatio=1.1 negMargin=false
+PASS /features 375x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /security 375x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /pricing 375x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /about 375x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /contact 375x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /privacy 375x900 M18-eyebrow-h1 hasEyebrow=false h1LhRatio=1.1 negMargin=false
+PASS /features 768x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /security 768x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /pricing 768x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /about 768x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /contact 768x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /privacy 768x900 M18-eyebrow-h1 hasEyebrow=false h1LhRatio=1.1 negMargin=false
+PASS /features 1024x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /security 1024x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /pricing 1024x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /about 1024x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /contact 1024x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /privacy 1024x900 M18-eyebrow-h1 hasEyebrow=false h1LhRatio=1.1 negMargin=false
+PASS /features 1440x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /security 1440x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /pricing 1440x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /about 1440x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /contact 1440x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /privacy 1440x900 M18-eyebrow-h1 hasEyebrow=false h1LhRatio=1.1 negMargin=false
+PASS /features 1920x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /security 1920x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /pricing 1920x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /about 1920x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /contact 1920x900 M18-eyebrow-h1 gap=12px eyebrowFs=12px ls=0.96px h1LhRatio=1.1 negMargin=false
+PASS /privacy 1920x900 M18-eyebrow-h1 hasEyebrow=false h1LhRatio=1.1 negMargin=false
+PASS / 375x812 M19-drawer alpha=1 backdropFilter=none width=318.75 headerH=64 logoCenterY=31.99 close=44x44 themeRowH=44 links=[Features, Security, Pricing, About, Contact, Sign in] escClosed=true focusRestored=mobile-menu-trigger
+PASS /features 1440x900 M20-features-rects-and-gap minH2ToBulletGap=20px panelMaxSpread=0px cardMaxSpread=0px panel0=(1136x304) card0=(520x222)
+PASS /features 375x812 M20-features-rects-and-gap minH2ToBulletGap=20px panelMaxSpread=0px cardMaxSpread=0px panel0=(343x611.2) card0=(293x261.5)
+PASS / 1440x900 M21-hero-chip text="✦Advisory only" whitespace=nowrap chipRight=1194.44 paneContentRight=1270.98 clearance=76.55px
+PASS / 1024x900 M21-hero-chip text="✦Advisory only" whitespace=nowrap chipRight=936.58 paneContentRight=975 clearance=38.42px
+PASS / 768x900 M21-hero-chip text="✦Advisory only" whitespace=nowrap chipRight=164.47 paneContentRight=720.28 clearance=555.81px
+PASS / 375x900 M21-hero-chip text="✦Advisory only" whitespace=nowrap chipRight=149.75 paneContentRight=342 clearance=192.25px
+PASS / 320x900 M21-hero-chip text="✦Advisory only" whitespace=nowrap chipRight=149.75 paneContentRight=287 clearance=137.25px
+PASS / 1440x900 M22-see-how-it-works btnCount=0 preDeleteH2Top=424px reason="content below #four-steps h2 is 476px < 700px at 1440x900"
+PASS / 320x812 M23-footer-rows rows=[4,3] expected=[4,3]
+PASS / 360x812 M23-footer-rows rows=[4,3] expected=[4,3]
+PASS / 375x812 M23-footer-rows rows=[4,3] expected=[4,3]
+PASS / 414x812 M23-footer-rows rows=[4,3] expected=[4,3]
+PASS /contact 1440x900 M24-contact-form resize=none focus=[contact-name:ok,contact-email:ok,contact-message:ok] blurErrors=[contact-name=>contact-name-error(true),contact-email=>contact-email-error(true),contact-message=>contact-message-error(true)] notice="Contact form opens soon." forbiddenWords=false

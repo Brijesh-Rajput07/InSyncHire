@@ -7,6 +7,7 @@ export interface SeoConfig {
   description: string;
   canonicalPath?: string;
   ogImage?: string;
+  robots?: string;
   jsonLd?: Record<string, any>;
 }
 
@@ -30,7 +31,7 @@ export class SeoService {
 
     // Standard SEO Meta Tags
     this.metaService.updateTag({ name: 'description', content: config.description });
-    this.metaService.updateTag({ name: 'robots', content: 'index, follow' });
+    this.metaService.updateTag({ name: 'robots', content: config.robots || 'index, follow' });
 
     // Open Graph Tags
     this.metaService.updateTag({ property: 'og:site_name', content: 'InSyncHire' });

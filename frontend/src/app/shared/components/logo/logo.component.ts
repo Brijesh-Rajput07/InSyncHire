@@ -72,8 +72,8 @@ export type LogoTone = 'auto' | 'mono' | 'reversed';
         stroke: var(--color-primary, var(--primary, #1e3a5f));
       }
       .mark .ai {
-        fill: var(--color-ai, var(--ai, #10b981));
-        stroke: var(--color-ai, var(--ai, #10b981));
+        fill: var(--color-ai, var(--ai, #5b21b6));
+        stroke: var(--color-ai, var(--ai, #5b21b6));
         stroke-width: 0.5;
       }
       .mono .mark .human {
@@ -107,7 +107,7 @@ export type LogoTone = 'auto' | 'mono' | 'reversed';
         font-weight: 400;
         margin-left: 0.04em;
       }
-      @media (max-width: 479.98px) {
+      @media (max-width: 359.98px) {
         .collapse:not(.stacked) .wm {
           display: none;
         }

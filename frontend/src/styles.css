@@ -177,3 +177,146 @@ pre,
     min-width: 44px !important;
   }
 }
+
+/* Task F2.3, F2.4 & F2.4.1 Layout & Design System Utilities */
+.page-shell {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: clamp(32px, 6vh, 72px);
+}
+
+@media (max-width: 639.98px) {
+  .page-shell {
+    padding-block: clamp(24px, 6vh, 48px);
+  }
+}
+
+.site-container {
+  width: 100%;
+  max-width: var(--container-max, 1200px);
+  margin-inline: auto;
+  padding-inline: var(--gutter, clamp(16px, 4vw, 32px));
+}
+
+.site-card {
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background-color: var(--surface-card);
+  box-shadow: none;
+  transition: border-color 150ms ease;
+}
+
+.site-card:hover {
+  border-color: var(--border-strong, var(--text-muted));
+}
+
+.fluid-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 3.8vw, 50px);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.page-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.subline-text {
+  text-wrap: pretty;
+}
+
+/* Mobile header logo sizing so >= 360px fits mark + wordmark + Start free + menu with >= 8px gaps */
+@media (max-width: 639.98px) {
+  .header-logo-wrap .logo {
+    font-size: 24px !important;
+  }
+}
+
+/* Form placeholder accessible contrast (>= 4.5:1 in light and dark) */
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+/* Hero Staggered Motion & Card Slide */
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroCardSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-hero-eyebrow {
+  animation: heroFadeUp 0.4s ease-out 0ms both;
+}
+
+.animate-hero-headline {
+  animation: heroFadeUp 0.4s ease-out 60ms both;
+}
+
+.animate-hero-subline {
+  animation: heroFadeUp 0.4s ease-out 120ms both;
+}
+
+.animate-hero-buttons {
+  animation: heroFadeUp 0.4s ease-out 180ms both;
+}
+
+.animate-hero-card {
+  animation: heroCardSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Security Diagram Animated Dash Flow */
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animate-dash-flow {
+  stroke-dasharray: 6 6;
+  animation: dashFlow 1.5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  .animate-hero-eyebrow,
+  .animate-hero-headline,
+  .animate-hero-subline,
+  .animate-hero-buttons,
+  .animate-hero-card,
+  .animate-dash-flow {
+    animation: none !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+  }
+}

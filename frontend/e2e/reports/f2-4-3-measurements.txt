@@ -1,0 +1,61 @@
+PASS /features#rounds 320x900 M25-features-insets pad=[24,24,24,24] cardInset=[T:24,R:24,B:373.19,L:24] card=238x283
+PASS /features#ai-assist 320x900 M25-features-insets pad=[24,24,24,24] cardInset=[T:24,R:24,B:373.19,L:24] card=238x283
+PASS /features#guardrails 320x900 M25-features-insets pad=[24,24,24,24] cardInset=[T:24,R:24,B:373.19,L:24] card=238x283
+PASS /features#review 320x900 M25-features-insets pad=[24,24,24,24] cardInset=[T:24,R:24,B:373.19,L:24] card=238x283
+PASS /features 320x900 M25-features-equal-rects panelMaxSpread=0px cardMaxSpread=0px
+PASS /features#rounds 375x900 M25-features-insets pad=[24,24,24,24] cardInset=[T:24,R:24,B:323.69,L:24] card=293x261.5
+PASS /features#ai-assist 375x900 M25-features-insets pad=[24,24,24,24] cardInset=[T:24,R:24,B:323.69,L:24] card=293x261.5
+PASS /features#guardrails 375x900 M25-features-insets pad=[24,24,24,24] cardInset=[T:24,R:24,B:323.69,L:24] card=293x261.5
+PASS /features#review 375x900 M25-features-insets pad=[24,24,24,24] cardInset=[T:24,R:24,B:323.69,L:24] card=293x261.5
+PASS /features 375x900 M25-features-equal-rects panelMaxSpread=0px cardMaxSpread=0px
+PASS /features#rounds 768x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:92.28,B:248.19,L:92.28] card=520x222
+PASS /features#ai-assist 768x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:92.28,B:248.19,L:92.28] card=520x222
+PASS /features#guardrails 768x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:92.28,B:248.19,L:92.28] card=520x222
+PASS /features#review 768x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:92.28,B:248.19,L:92.28] card=520x222
+PASS /features 768x900 M25-features-equal-rects panelMaxSpread=0px cardMaxSpread=0px
+PASS /features#rounds 1024x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:398,B:40,L:40] card=520x286.9
+PASS /features#ai-assist 1024x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:398,B:40,L:40] card=520x286.9
+PASS /features#guardrails 1024x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:398,B:40,L:40] card=520x286.9
+PASS /features#review 1024x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:398,B:40,L:40] card=520x286.9
+PASS /features 1024x900 M25-features-equal-rects panelMaxSpread=0px cardMaxSpread=0px
+PASS /features#rounds 1440x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:574,B:40,L:40] card=520x222
+PASS /features#ai-assist 1440x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:574,B:40,L:40] card=520x222
+PASS /features#guardrails 1440x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:574,B:40,L:40] card=520x222
+PASS /features#review 1440x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:574,B:40,L:40] card=520x222
+PASS /features 1440x900 M25-features-equal-rects panelMaxSpread=0px cardMaxSpread=0px
+PASS /features#rounds 1920x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:574,B:40,L:40] card=520x222
+PASS /features#ai-assist 1920x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:574,B:40,L:40] card=520x222
+PASS /features#guardrails 1920x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:574,B:40,L:40] card=520x222
+PASS /features#review 1920x900 M25-features-insets pad=[40,40,40,40] cardInset=[T:40,R:574,B:40,L:40] card=520x222
+PASS /features 1920x900 M25-features-equal-rects panelMaxSpread=0px cardMaxSpread=0px
+PASS /contact 1440x900 M26-contact-callout-and-shift maxShift=0px blurAria=true inputCleared=true noteBg="rgb(255, 255, 255)" inputBg="rgb(244, 244, 242)" noteBorder=[T:0px,L:3px] role=status
+PASS / 320x900 M27-hero-typing-stability boxH=82.53->82.53(d=0) chipTop=837.44->837.44(d=0) approveTop=877.44->877.44(d=0) chars=0->74
+PASS / 375x900 M27-hero-typing-stability boxH=63.69->63.69(d=0) chipTop=794.22->794.22(d=0) approveTop=834.22->834.22(d=0) chars=1->74
+PASS / 768x900 M27-hero-typing-stability boxH=44.84->44.84(d=0) chipTop=720.73->720.73(d=0) approveTop=760.73->760.73(d=0) chars=1->74
+PASS / 1024x900 M27-hero-typing-stability boxH=101.38->101.38(d=0) chipTop=319.38->319.38(d=0) approveTop=359.38->359.38(d=0) chars=1->74
+PASS / 1440x900 M27-hero-typing-stability boxH=82.53->82.53(d=0) chipTop=300.53->300.53(d=0) approveTop=340.53->340.53(d=0) chars=1->74
+PASS / 1440x900-reduced-motion M27-reduced-motion-immediate text="Verify O(1) lookups. Check eviction lock contention under concurrent load." caret=0
+INFO / all M28-full-link-audit href="/" occurrences=["InSyncHire"@header; "InSyncHire"@footer]
+INFO /features all M28-full-link-audit href="/features" occurrences=["Features"@header; "Features"@drawer; "Features"@footer]
+INFO /security all M28-full-link-audit href="/security" occurrences=["Security"@header; "Security"@drawer; "Security"@footer]
+INFO /pricing all M28-full-link-audit href="/pricing" occurrences=["Pricing"@header; "Pricing"@drawer; "Pricing"@footer]
+INFO /about all M28-full-link-audit href="/about" occurrences=["About"@header; "About"@drawer]
+INFO /contact all M28-full-link-audit href="/contact" occurrences=["Sign in"@header; "Start free"@header; "Contact"@drawer; "Sign in"@drawer; "Start free"@drawer; "Start free"@page body (/); "Contact"@footer; "Talk to us"@page body (/security); "Start free"@page body (/pricing); "Contact us"@page body (/pricing); "Start free"@page body (/about)]
+INFO /privacy all M28-full-link-audit href="/privacy" occurrences=["Privacy"@footer]
+INFO /terms all M28-full-link-audit href="/terms" occurrences=["Terms"@footer]
+INFO footer:Cookies all M28-cookies-trigger element="button[type=button]" href="none (opens #cookie-modal-title preferences modal)" location=[footer]
+PASS src repo M28-cta-constants-grep definitions=2 matches=[src/app/features/marketing/about/about.component.ts:5:import { AUTH_LINKS } from '../marketing-links'; | src/app/features/marketing/about/about.component.ts:119:readonly authLinks = AUTH_LINKS; | src/app/features/marketing/home/home.component.ts:6:import { AUTH_LINKS } from '../marketing-links'; | src/app/features/marketing/home/home.component.ts:137:readonly authLinks = AUTH_LINKS; | src/app/features/marketing/layout/marketing-footer.component.ts:7:import { CONTACT_LINK } from '../marketing-links'; | src/app/features/marketing/layout/marketing-footer.component.ts:107:readonly contactLink = CONTACT_LINK; | src/app/features/marketing/layout/marketing-header.component.ts:6:import { AUTH_LINKS, CONTACT_LINK } from '../marketing-links'; | src/app/features/marketing/layout/marketing-header.component.ts:275:readonly authLinks = AUTH_LINKS; | src/app/features/marketing/layout/marketing-header.component.ts:276:readonly contactLink = CONTACT_LINK; | src/app/features/marketing/marketing-links.ts:1:// F4 replaces the AUTH_LINKS targets. | src/app/features/marketing/marketing-links.ts:2:export const AUTH_LINKS = { | src/app/features/marketing/marketing-links.ts:7:export const CONTACT_LINK = '/contact' as const; | src/app/features/marketing/pricing/pricing.component.ts:5:import { AUTH_LINKS, CONTACT_LINK } from '../marketing-links'; | src/app/features/marketing/pricing/pricing.component.ts:120:link: AUTH_LINKS.signup, | src/app/features/marketing/pricing/pricing.component.ts:132:link: AUTH_LINKS.signup, | src/app/features/marketing/pricing/pricing.component.ts:144:link: CONTACT_LINK, | src/app/features/marketing/security/security.component.ts:5:import { CONTACT_LINK } from '../marketing-links'; | src/app/features/marketing/security/security.component.ts:240:readonly contactLink = CONTACT_LINK;]
+PASS /maintenance 1440x900 M28-robots-noindex robots="noindex"
+PASS /404 1440x900 M28-robots-noindex robots="noindex"
+PASS /features#rounds 1440x900 M29-features-dead-space headerToBodyTop=24px bodyBottomToCardInnerBottom=24px
+PASS /features#ai-assist 1440x900 M29-features-dead-space headerToBodyTop=23.13px bodyBottomToCardInnerBottom=23.13px
+PASS /features#guardrails 1440x900 M29-features-dead-space headerToBodyTop=8px bodyBottomToCardInnerBottom=8px
+PASS /features#review 1440x900 M29-features-dead-space headerToBodyTop=12.38px bodyBottomToCardInnerBottom=12.38px
+PASS /features#rounds 375x812 M29-features-dead-space headerToBodyTop=8px bodyBottomToCardInnerBottom=8px
+PASS /features#ai-assist 375x812 M29-features-dead-space headerToBodyTop=31.5px bodyBottomToCardInnerBottom=31.5px
+PASS /features#guardrails 375x812 M29-features-dead-space headerToBodyTop=27.75px bodyBottomToCardInnerBottom=27.75px
+PASS /features#review 375x812 M29-features-dead-space headerToBodyTop=22.5px bodyBottomToCardInnerBottom=22.5px
+PASS /features#guardrails 1440x900 M30-guardrails bars=5 fill="rgb(30, 58, 95)" primary="rgb(30, 58, 95)" widths=[89.2,89.2,89.2,89.2,89.2] results=[Injection=>"Instruction override blocked."; Bias=>"Age-related wording blocked."; Personal data=>"Email address redacted."]
+PASS / 375x812 M31-drawer-glyphs footerHash=52df0119 drawerHash=52df0119 match=true closeHit=44x44 glyph=24x24 strokeWidth=2 color=rgb(24, 24, 22)
+PASS /security 1440x900 M32-security-gaps gridToRoadmap=20px roadmapToButton=20px min=16px
+PASS /security 375x812 M32-security-gaps gridToRoadmap=20px roadmapToButton=20px min=16px

@@ -18,11 +18,21 @@ test.describe('Theme Single Source of Truth — Signal, Controls Sync & Persiste
       await page.goto('/');
       await page.waitForLoadState('networkidle');
 
-      // 1. Open footer theme picker
+      // 1. Open footer theme picker and verify menu stays inside viewport bounds
       const footerPicker = page.locator('[data-testid="footer-theme-picker"]');
       const footerButton = footerPicker.locator('[data-testid="theme-picker-button"]');
       await footerButton.scrollIntoViewIfNeeded();
       await footerButton.click();
+
+      const themeMenu = footerPicker.locator('[role="menu"]');
+      await expect(themeMenu).toBeVisible();
+      const menuBox = await themeMenu.boundingBox();
+      expect(menuBox).not.toBeNull();
+      const viewport = page.viewportSize();
+      expect(menuBox!.x).toBeGreaterThanOrEqual(0);
+      expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(viewport!.width);
+      expect(menuBox!.y).toBeGreaterThanOrEqual(0);
+      expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(viewport!.height);
 
       // 2. Click target theme option
       const themeOption = page.locator(`[data-testid="theme-option-${th.id}"]`);

@@ -8,87 +8,36 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { StreamingTextComponent } from '../../../../shared/components/streaming-text/streaming-text.component';
 import { MotionService } from '../../../../core/services/motion.service';
 
 @Component({
   selector: 'app-interview-simulation',
   standalone: true,
-  imports: [CommonModule, StreamingTextComponent],
+  imports: [CommonModule],
   template: `
     <div
-      class="interview-sim-card relative rounded-2xl bg-[var(--surface-card)] border border-[var(--border)] shadow-2xl overflow-hidden flex flex-col transition-all duration-300"
+      class="preview-card relative w-full rounded-xl bg-[var(--surface-card)] border border-[var(--border)] overflow-hidden flex flex-col select-none"
     >
-      <!-- Signature Moment: Animated Verdict Check Mark Draw (900ms) -->
-      @if (questionApproved()) {
-        <div
-          class="verdict-draw-overlay absolute inset-0 z-30 bg-[var(--surface-bg)]/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center animate-fade-in pointer-events-none"
-          role="status"
-          aria-live="polite"
-        >
-          <div class="relative w-28 h-28 flex items-center justify-center">
-            <svg class="w-24 h-24 verdict-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <!-- AI Stroke: Left stem of check (450ms draw) -->
-              <path
-                class="stroke-ai"
-                d="M 18 33 L 29 45"
-                stroke="var(--ai)"
-                stroke-width="5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <!-- Human Stroke: Right rising arm of check (450ms draw) -->
-              <path
-                class="stroke-human"
-                d="M 29 45 L 48 20"
-                stroke="var(--primary)"
-                stroke-width="5.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </div>
-          <div class="mt-3 space-y-1">
-            <p
-              class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]"
-            >
-              Interviewer Approved &bull; Verdict Confirmed
-            </p>
-            <p class="text-[11px] text-[var(--text-muted)] font-mono">
-              Question approved and logged to audit trail
-            </p>
-          </div>
-        </div>
-      }
-
-      <!-- Simulation Top Header -->
+      <!-- Top Bar: 3 dots, "Sample" badge, Pause/Play control -->
       <div
-        class="px-4 py-2.5 bg-[var(--surface-elevated)] border-b border-[var(--border)] flex items-center justify-between gap-3 text-xs select-none"
+        class="h-10 px-3.5 bg-[var(--surface-elevated)] border-b border-[var(--border)] flex items-center justify-between shrink-0"
       >
-        <div class="flex items-center gap-2">
-          <!-- Window Dots -->
-          <div class="flex items-center gap-1.5" aria-hidden="true">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]/80"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]/80"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-[#10b981]/80"></span>
-          </div>
-          <span class="font-mono text-[var(--text-muted)] ml-2 text-[11px] hidden sm:inline">
-            live-session #room-729 &bull; TypeScript
-          </span>
+        <div class="flex items-center gap-1.5" aria-hidden="true">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]/80"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]/80"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#10b981]/80"></span>
         </div>
 
-        <div class="flex items-center gap-3">
-          <!-- Sample Simulation Label -->
+        <div class="flex items-center gap-2">
           <span
-            class="px-2 py-0.5 rounded text-[10px] font-mono font-medium tracking-wide uppercase bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-muted)]"
+            class="px-2 py-0.5 rounded text-[12px] font-sans font-medium uppercase tracking-wide bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-muted)]"
           >
-            Sample simulation
+            Sample
           </span>
 
-          <!-- Pause / Play Control -->
           <button
             type="button"
-            class="px-2.5 py-1 rounded bg-[var(--surface-card)] hover:bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center gap-1.5 text-xs font-mono min-h-[32px] cursor-pointer"
+            class="px-2.5 py-1 rounded bg-[var(--surface-card)] hover:bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors flex items-center gap-1 text-[12px] font-sans min-h-[28px] cursor-pointer"
             (click)="togglePlayPause()"
             [attr.aria-label]="
               isPlaying() ? 'Pause interview simulation' : 'Play interview simulation'
@@ -120,226 +69,97 @@ import { MotionService } from '../../../../core/services/motion.service';
         </div>
       </div>
 
-      <!-- Split IDE Pane: Left Monaco Editor, Right AI Co-Pilot Panel -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[380px]">
-        <!-- Left: Code Pane (7 cols) -->
+      <!-- Body: Content-driven height (no fixed card height), matched Code + AI panes -->
+      <div class="flex flex-col lg:grid lg:grid-cols-12">
+        <!-- Left: Code Pane (13px font, 10 lines -> natural height closely matches AI pane) -->
         <div
-          class="lg:col-span-7 p-4 sm:p-5 font-mono text-xs bg-[#090b10] text-[#e2e8f0] flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[var(--border)]"
+          class="code-pane lg:col-span-7 p-4 font-mono text-[13px] bg-[#0f172a] text-[#e2e8f0] border-b lg:border-b-0 lg:border-r border-[var(--border)]/60 select-none flex flex-col"
         >
           <div
-            class="space-y-1 overflow-x-auto select-text focus:outline-none focus:ring-1 focus:ring-[var(--focus-ring)] rounded"
-            tabindex="0"
-            role="region"
-            aria-label="Candidate code editor simulation"
+            class="text-[#94a3b8] text-[12px] font-mono pb-2 border-b border-[#1e293b] flex items-center justify-between shrink-0"
           >
-            <div
-              class="text-[#94a3b8] pb-2 text-[11px] flex items-center justify-between border-b border-[#1e293b]"
-            >
-              <span>solution.ts &bull; Candidate Workspace</span>
-              <span class="text-[#38bdf8] flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#38bdf8] animate-pulse"></span>
-                <span>Active Session</span>
-              </span>
-            </div>
-
-            <!-- Code lines -->
-            <pre
-              class="pt-2 text-[12px] leading-relaxed font-mono"
-            ><code><span class="text-[#94a3b8]">1 </span><span class="text-[#c084fc]">interface</span> <span class="text-[#38bdf8]">Node</span>&lt;K, V&gt; &#123; key: K; val: V; prev?: Node&lt;K, V&gt;; next?: Node&lt;K, V&gt;; &#125;
-<span class="text-[#94a3b8]">2 </span>
-<span class="text-[#94a3b8]">3 </span><span class="text-[#c084fc]">export class</span> <span class="text-[#f59e0b]">LRUCache</span>&lt;K, V&gt; &#123;
-<span class="text-[#94a3b8]">4 </span>  <span class="text-[#c084fc]">private</span> map = <span class="text-[#c084fc]">new</span> <span class="text-[#38bdf8]">Map</span>&lt;K, Node&lt;K, V&gt;&gt;();
-<span class="text-[#94a3b8]">5 </span>  <span class="text-[#c084fc]">private</span> head: Node&lt;K, V&gt;;
-<span class="text-[#94a3b8]">6 </span>  <span class="text-[#c084fc]">private</span> tail: Node&lt;K, V&gt;;
-<span class="text-[#94a3b8]">7 </span>
-<span class="text-[#94a3b8]">8 </span>  <span class="text-[#38bdf8]">get</span>(key: K): V | <span class="text-[#c084fc]">undefined</span> &#123;
-<span class="text-[#94a3b8]">9 </span>    <span class="text-[#c084fc]">const</span> node = <span class="text-[#c084fc]">this</span>.map.get(key);
-<span class="text-[#94a3b8]">10</span>    <span class="text-[#c084fc]">if</span> (!node) <span class="text-[#c084fc]">return undefined</span>;
-<span class="text-[#94a3b8]">11</span>    <span class="text-[#c084fc]">this</span>.moveToHead(node);
-<span class="text-[#94a3b8]">12</span>    <span class="text-[#c084fc]">return</span> node.val;
-<span class="text-[#94a3b8]">13</span>  &#125;
-<span class="text-[#94a3b8]">14</span>
-<span class="text-[#94a3b8]">15</span>  <span class="text-[#38bdf8]">put</span>(key: K, val: V): <span class="text-[#c084fc]">void</span> &#123;
-<span class="text-[#94a3b8]">16</span>    <span class="text-[#34d399]">// Evict least recently used when capacity reached</span>
-<span class="text-[#94a3b8]">17</span>    <span class="text-[#c084fc]">if</span> (<span class="text-[#c084fc]">this</span>.map.has(key)) <span class="text-[#c084fc]">this</span>.remove(<span class="text-[#c084fc]">this</span>.map.get(key)!);
-<span class="text-[#94a3b8]">18</span>    <span class="text-[#c084fc]">const</span> node = &#123; key, val &#125;;
-<span class="text-[#94a3b8]">19</span>    <span class="text-[#c084fc]">this</span>.insertHead(node);
-<span class="text-[#94a3b8]">20</span>  &#125;
-<span class="text-[#94a3b8]">21</span>&#125;</code></pre>
+            <span>solution.ts</span>
+            <span class="text-[#38bdf8]">Live</span>
           </div>
-
-          <!-- Bottom execution status (Zero fake metrics) -->
-          <div
-            class="mt-4 pt-3 border-t border-[#1e293b] flex items-center justify-between text-[11px] text-[#94a3b8]"
-          >
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#10b981]"></span>
-              <span>Isolated Sandbox Runtime &bull; Container Active</span>
-            </div>
-            <span>Collaborative Workspace</span>
-          </div>
+          <pre
+            class="code-pre pt-2 text-[13px] leading-[1.5] font-mono overflow-hidden whitespace-pre m-0"
+          ><code><span class="text-[#94a3b8]">01 </span><span class="text-[#c084fc]">class</span> <span class="text-[#f59e0b]">LRUCache</span>&lt;<span class="text-[#38bdf8]">K</span>, <span class="text-[#38bdf8]">V</span>&gt; &#123;
+<span class="text-[#94a3b8]">02 </span>  <span class="text-[#c084fc]">private</span> m = <span class="text-[#c084fc]">new</span> <span class="text-[#38bdf8]">Map</span>();
+<span class="text-[#94a3b8]">03 </span>  <span class="text-[#c084fc]">private</span> cap = 128;
+<span class="text-[#94a3b8]">04 </span>  <span class="text-[#38bdf8]">get</span>(k: K): V | <span class="text-[#c084fc]">null</span> &#123;
+<span class="text-[#94a3b8]">05 </span>    <span class="text-[#c084fc]">const</span> v = <span class="text-[#c084fc]">this</span>.m.get(k);
+<span class="text-[#94a3b8]">06 </span>    <span class="text-[#c084fc]">if</span> (!v) <span class="text-[#c084fc]">return null</span>;
+<span class="text-[#94a3b8]">07 </span>    <span class="text-[#c084fc]">this</span>.touch(v);
+<span class="text-[#94a3b8]">08 </span>    <span class="text-[#c084fc]">return</span> v.val;
+<span class="text-[#94a3b8]">09 </span>  &#125;
+<span class="text-[#94a3b8]">10 </span>&#125;</code></pre>
         </div>
 
-        <!-- Right: Co-Pilot Panel & Human Decision Gate (5 cols) -->
-        <div
-          class="lg:col-span-5 p-4 sm:p-5 bg-[var(--surface-card)] flex flex-col justify-between space-y-4"
-        >
-          <div class="space-y-4">
-            <!-- Co-Pilot Header -->
-            <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
-              <div class="flex items-center gap-2">
-                <span class="text-[var(--ai)] font-bold text-sm">✦ AI Co-Pilot</span>
+        <!-- Right: AI Pane (header, textbox, chip, Approve with consistent 12px gaps) -->
+        <div class="ai-pane lg:col-span-5 p-4 bg-[var(--surface-card)] flex flex-col gap-3">
+          <!-- 1) Header -->
+          <div
+            class="flex items-center justify-between border-b border-[var(--border)] pb-1.5 shrink-0"
+          >
+            <span class="text-[var(--ai)] font-semibold text-[12px] tracking-wide">
+              AI suggestion
+            </span>
+            <span class="text-[12px] text-[var(--text-muted)] font-sans">Real-time</span>
+          </div>
+
+          <!-- 2) Textbox sized by invisible ghost of final text in the same grid cell -> 0px shift while typing -->
+          <div
+            class="hero-ai-textbox p-3 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border)] grid shrink-0"
+          >
+            <p
+              aria-hidden="true"
+              class="[grid-area:1/1] text-[13px] leading-[1.45] font-sans m-0 invisible pointer-events-none select-none"
+            >
+              {{ fullSuggestion }}<span class="inline-block w-1.5 h-3.5 ml-0.5 align-middle"></span>
+            </p>
+            <p
+              class="hero-ai-typed-text [grid-area:1/1] text-[13px] leading-[1.45] text-[var(--text-primary)] font-sans m-0"
+            >
+              {{ displayedText() }}
+              @if (isTyping()) {
                 <span
-                  class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--surface-elevated)] border border-[var(--border)] text-[var(--ai)]"
-                >
-                  Technical Probe
-                </span>
-              </div>
-              <span class="text-[11px] text-[var(--text-muted)] font-mono">Real-time Stream</span>
-            </div>
-
-            <!-- Co-Pilot Suggestion Stream -->
-            <div
-              class="p-3.5 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] space-y-2"
-            >
-              <div class="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-                <span class="font-mono uppercase font-semibold text-[var(--ai)]">
-                  Architectural Probe
-                </span>
-                <span>Advisory Suggestion</span>
-              </div>
-
-              <app-streaming-text
-                [text]="suggestionText"
-                [cadenceMs]="35"
-                fontFamily="sans"
-                [autoStart]="streamActive()"
-              ></app-streaming-text>
-            </div>
-
-            <!-- Advisory Integrity Signal (Non-blocking) -->
-            <div
-              class="p-3 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border)] flex items-start gap-2.5"
-            >
-              <svg
-                class="w-4 h-4 text-[#f59e0b] shrink-0 mt-0.5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                ></path>
-              </svg>
-              <div class="text-[11px] space-y-0.5">
-                <span class="font-bold text-[var(--text-primary)]">
-                  Advisory Integrity Signal
-                </span>
-                <p class="text-[var(--text-secondary)] leading-relaxed">
-                  Focus change detected for official documentation reference. Advisory signal only;
-                  never automated rejection.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Human Interviewer Decision Gate -->
-          <div class="pt-3 border-t border-[var(--border)] space-y-2">
-            <div class="flex items-center justify-between text-[11px]">
-              <span class="font-medium text-[var(--text-secondary)]"
-                >Human-in-the-Loop Authority:</span
-              >
-              <span class="font-mono text-[var(--primary)] font-bold">
-                {{ questionApproved() ? 'VERDICT CONFIRMED' : 'AWAITING APPROVAL' }}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              class="w-full py-2.5 px-4 rounded-lg font-medium text-xs flex items-center justify-center gap-2 transition-all min-h-[44px] cursor-pointer"
-              [class.bg-[var(--primary)]]="!questionApproved()"
-              [class.text-[var(--primary-contrast)]]="!questionApproved()"
-              [class.bg-[var(--surface-elevated)]]="questionApproved()"
-              [class.text-[var(--success)]]="questionApproved()"
-              [class.border]="questionApproved()"
-              [class.border-[var(--border)]]="questionApproved()"
-              (click)="triggerApproval()"
-              aria-label="Approve AI question suggestion"
-            >
-              @if (questionApproved()) {
-                <svg
-                  class="w-4 h-4 text-[var(--success)]"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M5 13l4 4L19 7"
-                  ></path>
-                </svg>
-                <span>Approved &bull; Dispatched to Candidate</span>
-              } @else {
-                <svg
-                  class="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M5 13l4 4L19 7"
-                  ></path>
-                </svg>
-                <span>Approve Suggestion (Human Sign-off)</span>
+                  class="inline-block w-1.5 h-3.5 bg-[var(--ai)] ml-0.5 animate-pulse align-middle"
+                ></span>
               }
-            </button>
+            </p>
           </div>
+
+          <!-- 3) Advisory chip -->
+          <div
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--surface-card)] border border-[var(--border)] text-[12px] font-medium text-[var(--ai)] font-sans whitespace-nowrap self-start"
+          >
+            <span aria-hidden="true">&#10022;</span>
+            <span>Advisory only</span>
+          </div>
+
+          <!-- 4) Approve button -->
+          <button
+            type="button"
+            class="w-full py-2 px-4 rounded-lg font-sans font-medium text-[14px] flex items-center justify-center gap-1.5 transition-all min-h-[40px] cursor-pointer shrink-0"
+            [class.bg-[var(--primary)]]="!questionApproved()"
+            [class.text-[var(--primary-contrast)]]="!questionApproved()"
+            [class.bg-[var(--surface-elevated)]]="questionApproved()"
+            [class.text-[var(--success)]]="questionApproved()"
+            [class.border]="questionApproved()"
+            [class.border-[var(--border)]]="questionApproved()"
+            (click)="triggerApproval()"
+            aria-label="Approve"
+          >
+            @if (questionApproved()) {
+              <span>&check; Approved</span>
+            } @else {
+              <span>Approve</span>
+            }
+          </button>
         </div>
       </div>
     </div>
   `,
-  styles: [
-    `
-      .stroke-ai {
-        stroke-dasharray: 20;
-        stroke-dashoffset: 20;
-        animation: drawAi 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      }
-      .stroke-human {
-        stroke-dasharray: 32;
-        stroke-dashoffset: 32;
-        animation: drawHuman 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
-      }
-      @keyframes drawAi {
-        to {
-          stroke-dashoffset: 0;
-        }
-      }
-      @keyframes drawHuman {
-        to {
-          stroke-dashoffset: 0;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .stroke-ai,
-        .stroke-human {
-          animation: none !important;
-          stroke-dashoffset: 0;
-        }
-      }
-    `,
-  ],
 })
 export class InterviewSimulationComponent implements OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
@@ -348,21 +168,28 @@ export class InterviewSimulationComponent implements OnDestroy {
 
   readonly isPlaying = signal<boolean>(true);
   readonly questionApproved = signal<boolean>(false);
-  readonly streamActive = signal<boolean>(false);
+  readonly displayedText = signal<string>('');
+  readonly isTyping = signal<boolean>(false);
 
-  readonly suggestionText =
-    'Candidate verified O(1) hash map lookups. Probe next architectural constraint: "How does your eviction strategy handle concurrent write lock contention under cache stampedes?"';
+  readonly fullSuggestion =
+    'Verify O(1) lookups. Check eviction lock contention under concurrent load.';
 
   private observer: IntersectionObserver | null = null;
-  private loopTimer: any = null;
-  private resetTimeout: any = null;
+  private loopTimer: ReturnType<typeof setInterval> | null = null;
+  private typingTimer: ReturnType<typeof setInterval> | null = null;
+  private resetTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    if (isPlatformBrowser(this.platformId) && this.motionService.isReduced()) {
+      this.isPlaying.set(false);
+      this.displayedText.set(this.fullSuggestion);
+    }
+
     afterNextRender(() => {
       if (isPlatformBrowser(this.platformId)) {
         if (this.motionService.isReduced()) {
           this.isPlaying.set(false);
-          this.streamActive.set(true);
+          this.displayedText.set(this.fullSuggestion);
           return;
         }
 
@@ -371,9 +198,10 @@ export class InterviewSimulationComponent implements OnDestroy {
             for (const entry of entries) {
               if (!entry.isIntersecting) {
                 this.isPlaying.set(false);
+                this.clearTimers();
               } else if (!this.motionService.isReduced()) {
                 this.isPlaying.set(true);
-                this.streamActive.set(true);
+                this.startLoop();
               }
             }
           },
@@ -389,7 +217,6 @@ export class InterviewSimulationComponent implements OnDestroy {
   togglePlayPause(): void {
     this.isPlaying.update((v) => !v);
     if (this.isPlaying()) {
-      this.streamActive.set(true);
       this.startLoop();
     } else {
       this.clearTimers();
@@ -400,12 +227,11 @@ export class InterviewSimulationComponent implements OnDestroy {
     if (this.questionApproved()) return;
     this.questionApproved.set(true);
 
-    // If reduced motion, leave approved or reset after delay
     if (this.motionService.isReduced()) return;
 
-    // Reset after 900ms animation + 1200ms hold time
     this.resetTimeout = setTimeout(() => {
       this.questionApproved.set(false);
+      this.typeText();
     }, 2100);
   }
 
@@ -413,20 +239,49 @@ export class InterviewSimulationComponent implements OnDestroy {
     this.clearTimers();
     if (!isPlatformBrowser(this.platformId)) return;
 
-    // Trigger initial streaming
-    this.streamActive.set(true);
+    this.typeText();
 
-    // Run cycle every 7.5 seconds
     this.loopTimer = setInterval(() => {
       if (this.isPlaying() && !this.motionService.isReduced()) {
         this.triggerApproval();
       }
-    }, 7500);
+    }, 6500);
+  }
+
+  private typeText(): void {
+    if (this.typingTimer) clearInterval(this.typingTimer);
+    this.displayedText.set('');
+    this.isTyping.set(true);
+
+    let idx = 0;
+    this.typingTimer = setInterval(() => {
+      if (idx < this.fullSuggestion.length) {
+        this.displayedText.update((curr) => curr + this.fullSuggestion[idx]);
+        idx++;
+      } else {
+        this.isTyping.set(false);
+        if (this.typingTimer) {
+          clearInterval(this.typingTimer);
+          this.typingTimer = null;
+        }
+      }
+    }, 35);
   }
 
   private clearTimers(): void {
-    if (this.loopTimer) clearInterval(this.loopTimer);
-    if (this.resetTimeout) clearTimeout(this.resetTimeout);
+    if (this.loopTimer) {
+      clearInterval(this.loopTimer);
+      this.loopTimer = null;
+    }
+    if (this.typingTimer) {
+      clearInterval(this.typingTimer);
+      this.typingTimer = null;
+    }
+    if (this.resetTimeout) {
+      clearTimeout(this.resetTimeout);
+      this.resetTimeout = null;
+    }
+    this.isTyping.set(false);
   }
 
   ngOnDestroy(): void {

@@ -149,7 +149,8 @@ class AgentGuardrailLog(TenantBase):
     tenant_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False, index=True)
     session_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     agent_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    guardrail_layer: Mapped[int] = mapped_column(Integer, nullable=False)
+    guardrail_layer: Mapped[int] = mapped_column(
+        Integer, nullable=False)
     guardrail_rule: Mapped[str] = mapped_column(String(255), nullable=False)
     input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     trigger_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
